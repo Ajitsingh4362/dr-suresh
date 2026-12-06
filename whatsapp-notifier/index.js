@@ -40,6 +40,23 @@
 // backup to the 9 AM cron below, since Render's free tier can spin this service down when
 // idle (see README.md, "Render free tier & missed reminders").
 
+// The encryption library inside Baileys (libsignal) prints whole session
+// objects — including private keys — with console.info/warn, e.g.
+// "Closing session: SessionEntry { ... privKey ... }". Those would sit in
+// Render's logs. This replaces any such object with a short note, before
+// anything else loads; the log line itself still shows what happened.
+function hideSignalSecrets(arg) {
+  if (arg && typeof arg === 'object' &&
+      (arg.constructor?.name === 'SessionEntry' || arg._chains || arg.currentRatchet || arg.indexInfo)) {
+    return '[encryption session details hidden]'
+  }
+  return arg
+}
+for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
+  const original = console[level].bind(console)
+  console[level] = (...args) => original(...args.map(hideSignalSecrets))
+}
+
 const makeWASocket = require('@whiskeysockets/baileys').default
 const { DisconnectReason, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
 const QRCode = require('qrcode')
@@ -305,7 +322,15 @@ async function startWhatsApp() {
       const statusCode = lastDisconnect?.error?.output?.statusCode
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut
       console.log('Disconnect reason:', lastDisconnect?.error?.message || lastDisconnect?.error, '| statusCode:', statusCode)
-      if (shouldReconnect) {
+      if (statusCode === DisconnectReason.connectionReplaced) {
+        // 440 "conflict (replaced)": another copy of this service connected
+        // with the same session — normally the new instance during a Render
+        // deploy. Reconnecting at once would kick it off again (and it would
+        // kick us back). Wait 30s: by then this old instance has usually been
+        // stopped (SIGTERM), and if not, we reconnect normally.
+        console.log('Another instance took over this WhatsApp session (deploy?) — waiting 30s before reconnecting.')
+        setTimeout(() => { if (!isShuttingDown) startWhatsApp() }, 30000)
+      } else if (shouldReconnect) {
         consecutiveFailures++
         const delay = reconnectDelayMs()
         console.log(`Reconnecting in ${Math.round(delay / 1000)}s...`)
