@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { supabase, notifierHeaders } from '../../lib/supabase'
+import { supabase, notifierFetch } from '../../lib/supabase'
 import { generatePatientPDF, generatePatientPDFBlob } from '../../lib/generatePatientPDF'
 import { generateInvoicePDF } from '../../lib/generateInvoicePDF'
 import { portalPassword } from '../../lib/patientPortal'
@@ -10,7 +10,6 @@ const TABS = ['Overview', 'Medical History', 'Consultations', 'Billing', 'Notes'
 const TAGS = ['Root Canal', 'Orthodontics', 'Implant', 'Cosmetic', 'Pediatric', 'VIP', 'Follow-up Due']
 const AVATAR_COLORS = ['#b9914f', '#1e6f6a', '#4a3d8f', '#8f3d3d', '#3d6b8f', '#6b8f3d', '#8f6b3d']
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
-const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
 // WhatsApp message texts (formal Hindi) live in src/lib/whatsappMessages.js.
 
 // ─── Medicine Builder (quick-tap Rx, no free typing needed) ───
@@ -544,9 +543,9 @@ export default function AdminPatientProfile() {
         const pw = portalPassword(patient.phone)
         const welcomeMsg = buildWelcomeMsg({ name: patient.name, patientCode: data.patient_code, password: pw })
         const phoneToSend = cleanPhone(patient.phone)
-        fetch(`${WHATSAPP_API}/notify`, {
+        notifierFetch('/notify', {
           method: 'POST',
-          headers: await notifierHeaders(),
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ number: phoneToSend, message: welcomeMsg, type: 'welcome', name: patient.name }),
         })
           .then(res => res.json())
@@ -624,9 +623,9 @@ export default function AdminPatientProfile() {
 
   async function sendWhatsApp(number, message, type, name) {
     try {
-      const res = await fetch(`${WHATSAPP_API}/notify`, {
+      const res = await notifierFetch('/notify', {
         method: 'POST',
-        headers: await notifierHeaders(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ number, message, type, name }),
       })
       const data = await res.json()

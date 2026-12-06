@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, notifierHeaders } from '../../lib/supabase'
+import { supabase, notifierFetch } from '../../lib/supabase'
 import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM']
-const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
 
 function cleanPhone(phone) {
   let p = (phone || '').replace(/[^\d]/g, '')
@@ -132,9 +131,9 @@ export default function AdminCalendar() {
         // not from the admin's own phone.
         const msg = appointmentConfirmationMsg(appt)
         try {
-          const res = await fetch(`${WHATSAPP_API}/notify`, {
+          const res = await notifierFetch('/notify', {
             method: 'POST',
-            headers: await notifierHeaders(),
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ number: cleanPhone(appt.phone), message: msg, type: 'appointment_confirmation', name: appt.name }),
           })
           const data = await res.json()

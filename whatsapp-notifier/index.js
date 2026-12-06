@@ -1266,6 +1266,7 @@ async function verifyAdmin(token) {
   try {
     const { data, error } = await supabase.auth.getUser(token)
     if (error || !data?.user) {
+      console.warn('Admin login check failed:', error?.status || '', error?.message || 'no user for this token')
       return { ok: false, status: 401, error: 'Invalid or expired admin session — please refresh the admin panel and log in again.' }
     }
     const email = (data.user.email || '').toLowerCase()
@@ -1274,6 +1275,7 @@ async function verifyAdmin(token) {
     }
     return { ok: true, user: data.user }
   } catch (err) {
+    console.warn('Admin login check crashed:', err?.message || err)
     return { ok: false, status: 401, error: 'Could not verify admin session.' }
   }
 }

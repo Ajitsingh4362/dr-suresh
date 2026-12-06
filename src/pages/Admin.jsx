@@ -1,6 +1,6 @@
 import { useState, useEffect, Suspense } from 'react'
 import { Routes, Route, NavLink, Link, Navigate, useNavigate } from 'react-router-dom'
-import { supabase, notifierHeaders } from '../lib/supabase'
+import { supabase, notifierFetch } from '../lib/supabase'
 import { appointmentConfirmationMsg, followUpManualMsg } from '../lib/whatsappMessages'
 import SEO from '../components/SEO'
 import lazyWithRetry from '../lib/lazyWithRetry'
@@ -24,7 +24,6 @@ const AdminFAQ = lazyWithRetry(() => import('./admin/AdminFAQ'))
 const AdminWhatsApp = lazyWithRetry(() => import('./admin/AdminWhatsApp'))
 
 // Same Render-hosted Baileys service used by the WhatsApp admin tab
-const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
 
 // Blue = existing patient, gold = new person. Always paired with a text label.
 const EXISTING_BLUE = '#2563a8'
@@ -151,9 +150,9 @@ function AdminHeader() {
 
       const msg = appointmentConfirmationMsg(appt)
 
-      const res = await fetch(`${WHATSAPP_API}/notify`, {
+      const res = await notifierFetch('/notify', {
         method: 'POST',
-        headers: await notifierHeaders(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ number: phone, message: msg }),
       })
       const data = await res.json()

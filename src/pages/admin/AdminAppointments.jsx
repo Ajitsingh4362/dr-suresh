@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, notifierHeaders } from '../../lib/supabase'
+import { supabase, notifierFetch } from '../../lib/supabase'
 import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
 
 const TABS = ['all', 'pending', 'confirmed', 'cancelled']
-const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
 
 // Last 10 digits — so "+91 98765 43210", "098765 43210" and "9876543210" all match.
 function phoneKey(phone) {
@@ -62,9 +61,9 @@ export default function AdminAppointments() {
       const msg = appointmentConfirmationMsg(appt)
 
       try {
-        const res = await fetch(`${WHATSAPP_API}/notify`, {
+        const res = await notifierFetch('/notify', {
           method: 'POST',
-          headers: await notifierHeaders(),
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ number: cleanPhone(appt.phone), message: msg, type: 'appointment_confirmation', name: appt.name }),
         })
         const data = await res.json()
