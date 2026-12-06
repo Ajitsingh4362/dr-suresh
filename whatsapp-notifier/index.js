@@ -479,6 +479,109 @@ async function logMessage({ number, name, type, status, reason }) {
   }
 }
 
+// ─── SMS (normal text message), sent ALONG WITH WhatsApp ────────────────
+// For the appointment confirmation, appointment reminder and follow-up
+// reminder, the patient also gets a short Hindi SMS through Fast2SMS's DLT
+// route. Indian law (TRAI DLT) requires a registered sender ID and
+// pre-approved templates, so nothing is sent until these are set in
+// Render -> Environment:
+//   SMS_API_KEY                        Fast2SMS API key
+//   SMS_SENDER_ID                      DLT-approved sender ID, e.g. USHADC
+//   SMS_TPL_APPOINTMENT_CONFIRMATION   Fast2SMS "Message ID" of each approved
+//   SMS_TPL_APPOINTMENT_REMINDER       template (DLT Manager). A type whose
+//   SMS_TPL_FOLLOW_UP                  ID is missing is simply not sent.
+// The {#var#} values in each DLT template, in order, must be:
+//   appointment_confirmation: name | date | time
+//     "नमस्ते {#var#} जी, उषा डेंटल क्लिनिक में आपकी अपॉइंटमेंट {#var#}, {#var#} के लिए पक्की हो गई है। -उषा डेंटल"
+//   appointment_reminder: name | time
+//     "नमस्ते {#var#} जी, कल {#var#} उषा डेंटल क्लिनिक में आपकी अपॉइंटमेंट है। कृपया समय पर पहुँचें। -उषा डेंटल"
+//   follow_up: name | date
+//     "नमस्ते {#var#} जी, कल {#var#} को डॉ. सुरेश कुमार के साथ आपकी फॉलो-अप जाँच है। कृपया समय पर पहुँचें। -उषा डेंटल"
+// Each SMS has its own "sent" record, so it goes out once even when the
+// WhatsApp message is retried, and it is sent even if WhatsApp fails.
+const SMS_API_KEY = process.env.SMS_API_KEY || null
+const SMS_SENDER_ID = process.env.SMS_SENDER_ID || null
+const SMS_TEMPLATES = {
+  appointment_confirmation: process.env.SMS_TPL_APPOINTMENT_CONFIRMATION || null,
+  appointment_reminder: process.env.SMS_TPL_APPOINTMENT_REMINDER || null,
+  follow_up: process.env.SMS_TPL_FOLLOW_UP || null,
+}
+if (SMS_API_KEY && SMS_SENDER_ID) {
+  const on = Object.entries(SMS_TEMPLATES).filter(([, id]) => id).map(([t]) => t)
+  console.log(`SMS enabled (sender ${SMS_SENDER_ID}) for: ${on.join(', ') || 'no templates set yet'}`)
+} else {
+  console.log('SMS disabled (SMS_API_KEY / SMS_SENDER_ID not set).')
+}
+
+// "सुबह 11:00 बजे", or a neutral phrase when no time was given.
+function smsTime(t) {
+  return t ? hiTime(t) : 'क्लिनिक के समय'
+}
+
+// A DLT variable may not contain "|" (Fast2SMS's separator) and is limited
+// in length, so values are cleaned and kept short.
+function smsVar(v) {
+  return String(v == null ? '' : v).replace(/[|\r\n]+/g, ' ').trim().slice(0, 30)
+}
+
+// Sends one templated SMS. dedup = [entityType, entityId, notificationType,
+// date] for claimNotificationSlot, so the same SMS never goes twice.
+// Never throws: SMS problems are logged, they don't stop WhatsApp.
+async function sendSms({ number, name, type, vars, dedup }) {
+  const templateId = SMS_TEMPLATES[type]
+  if (!SMS_API_KEY || !SMS_SENDER_ID || !templateId) return { skipped: 'not_configured' }
+  const phone = cleanPhone(String(number || ''))
+  const logType = `sms:${type}`
+  if (!isValidIndianMobile(phone)) {
+    logMessage({ number: phone, name, type: logType, status: 'failed', reason: `${phone} - invalid number format` })
+    return { failed: 'invalid_number' }
+  }
+  if (dedup && !(await claimNotificationSlot(...dedup))) return { skipped: 'already_sent' }
+  try {
+    const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+      method: 'POST',
+      headers: { Authorization: SMS_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        route: 'dlt',
+        sender_id: SMS_SENDER_ID,
+        message: /^\d+$/.test(templateId) ? Number(templateId) : templateId,
+        variables_values: vars.map(smsVar).join('|'),
+        numbers: phone.slice(2), // Fast2SMS wants the 10-digit number, no 91
+      }),
+      signal: AbortSignal.timeout(15000),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.return === true) {
+      logMessage({ number: phone, name, type: logType, status: 'sent' })
+      return { sent: true }
+    }
+    const reason = [res.status, Array.isArray(data.message) ? data.message.join(' ') : data.message].filter(Boolean).join(' - ')
+    throw new Error(reason || 'SMS not accepted')
+  } catch (err) {
+    console.error(`  SMS (${type}) to ${phone} failed:`, err.message)
+    logMessage({ number: phone, name, type: logType, status: 'failed', reason: err.message })
+    if (dedup) await releaseNotificationSlot(...dedup) // allow a later retry
+    return { failed: err.message }
+  }
+}
+
+// Confirmation SMS: reads the appointment itself (name, date, time, phone)
+// so the SMS always matches the record. Once per appointment and date/time.
+async function sendAppointmentConfirmationSms(appointmentId) {
+  if (!SMS_API_KEY || !SMS_SENDER_ID || !SMS_TEMPLATES.appointment_confirmation) return
+  const { data: appt, error } = await supabase
+    .from('appointments')
+    .select('id, name, phone, preferred_date, preferred_time')
+    .eq('id', appointmentId)
+    .maybeSingle()
+  if (error || !appt || !appt.phone || !appt.preferred_date) return
+  await sendSms({
+    number: appt.phone, name: appt.name, type: 'appointment_confirmation',
+    vars: [appt.name, hiDate(appt.preferred_date), smsTime(appt.preferred_time)],
+    dedup: ['appointment', String(appt.id), `sms:appointment_confirmation:${appt.preferred_date}|${appt.preferred_time || ''}`, '2000-01-01'],
+  })
+}
+
 async function resolveJid(number) {
   if (number.includes('@g.us') || number.includes('@')) return number // already a full JID
   const results = await sock.onWhatsApp(number)
@@ -679,6 +782,13 @@ async function checkFollowUpsAndNotify() {
       '',
       'कृपया समय पर क्लिनिक पहुँचें। यदि आप तारीख बदलना चाहते हैं, तो इसी नंबर पर हमें संदेश भेजें।',
     ])
+
+    // SMS along with the WhatsApp message (once per number per follow-up date).
+    await sendSms({
+      number: group.phone, name: patient.name, type: 'follow_up',
+      vars: [patient.name, hiDate(tomorrowStr)],
+      dedup: ['phone', group.phone, `sms:follow_up:${tomorrowStr}`, todayStr],
+    })
 
     try {
       const sent = await sendFollowUpReminder({ group, todayStr, msg })
@@ -941,6 +1051,14 @@ async function checkAppointmentRemindersAndNotify() {
       '',
       'कृपया निर्धारित समय से 10 मिनट पहले पहुँचें। यदि आप किसी कारणवश नहीं आ पाएँगे, तो कृपया इसी नंबर पर हमें सूचित करें।',
     ])
+
+    // SMS along with the WhatsApp message (own record, so a WhatsApp retry
+    // later today doesn't send the SMS again).
+    await sendSms({
+      number: appt.phone, name: appt.name, type: 'appointment_reminder',
+      vars: [appt.name, smsTime(appt.preferred_time)],
+      dedup: ['appointment', appt.id, 'sms:appointment_reminder', todayStr],
+    })
 
     try {
       await sendWhatsAppMessage(cleanPhone(appt.phone), msg, undefined, { name: appt.name, type: 'appointment_reminder' })
@@ -1484,6 +1602,9 @@ app.post('/notify', notifyLimiter, async (req, res) => {
       logMessage({ number, name, type, status: 'skipped', reason: 'confirmation already sent for this appointment' })
       return res.json({ ok: true, duplicate: true })
     }
+    // SMS along with the WhatsApp confirmation, in the background (doesn't
+    // slow down the admin panel, and goes out even if WhatsApp fails).
+    sendAppointmentConfirmationSms(appointmentId).catch(err => console.error('  Confirmation SMS failed:', err.message))
   }
   try {
     await sendWhatsAppMessage(number, message, mentionNumber, { name, type: type || 'notify' })
