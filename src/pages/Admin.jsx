@@ -153,7 +153,7 @@ function AdminHeader() {
       const res = await notifierFetch('/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ number: phone, message: msg }),
+        body: JSON.stringify({ number: phone, message: msg, type: 'appointment_confirmation', name: appt.name, appointment_id: appt.id }),
       })
       const data = await res.json()
       if (!data.ok) throw new Error(data.error || ('HTTP ' + res.status))

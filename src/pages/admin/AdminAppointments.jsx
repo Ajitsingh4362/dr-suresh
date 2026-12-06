@@ -64,7 +64,7 @@ export default function AdminAppointments() {
         const res = await notifierFetch('/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ number: cleanPhone(appt.phone), message: msg, type: 'appointment_confirmation', name: appt.name }),
+          body: JSON.stringify({ number: cleanPhone(appt.phone), message: msg, type: 'appointment_confirmation', name: appt.name, appointment_id: appt.id }),
         })
         const data = await res.json()
         if (!data.ok) throw new Error(data.error || ('HTTP ' + res.status))

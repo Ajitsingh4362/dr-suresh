@@ -60,6 +60,7 @@ for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
 const makeWASocket = require('@whiskeysockets/baileys').default
 const { DisconnectReason, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
 const QRCode = require('qrcode')
+const crypto = require('crypto')
 const express = require('express')
 const cors = require('cors')
 const rateLimit = require('express-rate-limit')
@@ -1461,7 +1462,7 @@ app.post('/notify', notifyLimiter, async (req, res) => {
   const admin = await verifyAdmin(token)
   if (!admin.ok) return res.status(admin.status).json({ ok: false, error: admin.error })
 
-  const { number, message, mentionNumber, type, name } = req.body || {}
+  const { number, message, mentionNumber, type, name, appointment_id: appointmentId } = req.body || {}
   if (!number || !message) {
     return res.status(400).json({ ok: false, error: 'number and message are required' })
   }
@@ -1471,11 +1472,25 @@ app.post('/notify', notifyLimiter, async (req, res) => {
     logMessage({ number, name, type, status: 'skipped', reason: 'duplicate within 10 minutes — not sent again' })
     return res.json({ ok: true, duplicate: true })
   }
+  // An appointment's confirmation goes out ONCE, however many times or from
+  // whichever page (dashboard, Appointments, Calendar) it is confirmed. The
+  // key includes a fingerprint of the text, so if the date/time is changed
+  // and the appointment confirmed again, the new confirmation does go out.
+  let slot = null
+  if (type === 'appointment_confirmation' && appointmentId) {
+    const fingerprint = crypto.createHash('sha1').update(String(message)).digest('hex').slice(0, 12)
+    slot = ['appointment', String(appointmentId), `appointment_confirmation:${fingerprint}`, '2000-01-01']
+    if (!(await claimNotificationSlot(...slot))) {
+      logMessage({ number, name, type, status: 'skipped', reason: 'confirmation already sent for this appointment' })
+      return res.json({ ok: true, duplicate: true })
+    }
+  }
   try {
     await sendWhatsAppMessage(number, message, mentionNumber, { name, type: type || 'notify' })
     res.json({ ok: true })
   } catch (err) {
     forgetNotify(String(number), String(message)) // failed, so allow a retry right away
+    if (slot) await releaseNotificationSlot(...slot)
     res.status(500).json({ ok: false, error: err.message })
   }
 })
