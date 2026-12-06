@@ -41,7 +41,7 @@
 // idle (see README.md, "Render free tier & missed reminders").
 
 const makeWASocket = require('@whiskeysockets/baileys').default
-const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
+const { DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
 const QRCode = require('qrcode')
 const express = require('express')
 const cors = require('cors')
@@ -144,6 +144,30 @@ async function releaseNotificationSlot(entityType, entityId, notificationType, d
   }
 }
 
+// WhatsApp refuses old WhatsApp Web versions with "Connection Failure | 405".
+// fetchLatestBaileysVersion() reads a file on GitHub that no longer exists
+// (404), so it silently falls back to the version baked into the library,
+// which WhatsApp stopped accepting (Dec 2026). fetchLatestWaWebVersion()
+// reads the live version straight from web.whatsapp.com, so we use that
+// first. The last good live version is remembered, so a brief failure to
+// reach web.whatsapp.com doesn't drop us back to the stale one.
+let lastLiveVersion = null
+async function getWaWebVersion() {
+  try {
+    const live = await fetchLatestWaWebVersion({ timeout: 10000 })
+    if (live?.isLatest && Array.isArray(live.version)) {
+      lastLiveVersion = live.version
+      return live.version
+    }
+    console.warn('Could not read the live WhatsApp Web version:', live?.error?.message || 'unknown reason')
+  } catch (err) {
+    console.warn('Could not read the live WhatsApp Web version:', err.message)
+  }
+  if (lastLiveVersion) return lastLiveVersion
+  const { version } = await fetchLatestBaileysVersion()
+  return version
+}
+
 async function startWhatsApp() {
   // Session is persisted in Supabase (not local disk) so it survives
   // Render free-tier restarts after the service spins down from inactivity.
@@ -153,7 +177,7 @@ async function startWhatsApp() {
   const { state, saveCreds, clearAll } = authStore
   clearAuthState = clearAll
   authStore.pruneSentMessages().catch(() => {})
-  const { version } = await fetchLatestBaileysVersion()
+  const version = await getWaWebVersion()
   console.log('Using WhatsApp Web version:', version.join('.'))
 
   const logger = pino({ level: 'error' }) // shows real errors from inside Baileys itself
