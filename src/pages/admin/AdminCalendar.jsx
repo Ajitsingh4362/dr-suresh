@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, notifierHeaders } from '../../lib/supabase'
+import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM']
-const WHATSAPP_FOOTER = '\n\n*Book your appointment on www.ushadental.com*'
 const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
 
 function cleanPhone(phone) {
@@ -14,10 +14,6 @@ function cleanPhone(phone) {
   return p
 }
 
-// Short Hindi line on top, a divider, then the English message below.
-function bilingual(hindiLine, englishBody) {
-  return `${hindiLine}\n➖➖➖➖➖➖➖➖➖➖\n${englishBody}`
-}
 
 const STATUS_COLORS = {
   confirmed: { bg: 'rgba(30,111,106,0.15)', border: '#1e6f6a', text: '#1e6f6a', dot: '#1e6f6a' },
@@ -134,10 +130,7 @@ export default function AdminCalendar() {
       if (appt && appt.phone) {
         // Sent by the WhatsApp service (same message as the Appointments page),
         // not from the admin's own phone.
-        const dateStr = appt.preferred_date ? new Date(appt.preferred_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'a date our team will confirm'
-        const timeStr = appt.preferred_time ? ` at ${appt.preferred_time}` : ''
-        const englishMsg = `Hi ${appt.name}, this is Usha Multi Speciality Dental Clinic confirming your appointment with Dr. Suresh Kumar for ${appt.service || 'consultation'} on ${dateStr}${timeStr}. Looking forward to seeing you!`
-        const msg = bilingual(`Namaste ${appt.name}, aapki appointment confirm ho gayi hai — ${dateStr}${timeStr} ko milte hain.`, englishMsg) + WHATSAPP_FOOTER
+        const msg = appointmentConfirmationMsg(appt)
         try {
           const res = await fetch(`${WHATSAPP_API}/notify`, {
             method: 'POST',

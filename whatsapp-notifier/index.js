@@ -52,9 +52,9 @@ const { createClient } = require('@supabase/supabase-js')
 const { useSupabaseAuthState } = require('./supabaseAuthState')
 
 const PORT = process.env.PORT || 3001
-// Appended to the two automatic cron-sent reminders below — matches the
-// same footer the admin panel adds to every message it sends directly.
-const WHATSAPP_FOOTER = '\n\n*Book your appointment on www.ushadental.com*'
+// Footer on every automatic message — same as the admin panel's messages
+// (src/lib/whatsappMessages.js).
+const WHATSAPP_FOOTER = '\n\n*अपॉइंटमेंट बुक करें: www.ushadental.com*'
 let sock = null
 let clearAuthState = null // set once useSupabaseAuthState() resolves
 let authStore = null // the Supabase auth state helpers (flush, sent-message store)
@@ -398,12 +398,41 @@ function isWithinSendingHours() {
   return hour >= 9 && hour < 20 // 9 AM to 8 PM IST
 }
 
-// Puts a short Hindi line on top, a visual divider, then the (usually
-// longer/already-existing) English message below — keeps every message
-// bilingual without doubling its length, since only the top line is
-// translated, not the full body.
-function bilingual(hindiLine, englishBody) {
-  return `${hindiLine}\n➖➖➖➖➖➖➖➖➖➖\n${englishBody}`
+// ─── Message text: formal Hindi (Devanagari) ───────────────
+// Every message to a patient is in Hindi, in the same style as the admin
+// panel's messages (src/lib/whatsappMessages.js).
+const CLINIC_HI = 'उषा मल्टी स्पेशियलिटी डेंटल क्लिनिक'
+const DOCTOR_HI = 'डॉ. सुरेश कुमार'
+const SIGNATURE_HI = `\n\nसादर,\n${CLINIC_HI}`
+
+// "2026-12-08" -> "8 दिसंबर 2026"
+function hiDate(d) {
+  if (!d) return ''
+  const date = new Date(d)
+  if (isNaN(date)) return String(d)
+  return date.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+}
+
+// "11:00 AM" -> "सुबह 11:00 बजे"
+function hiTime(t) {
+  if (!t) return ''
+  const m = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s*$/i.exec(t)
+  if (!m) return t
+  let h = parseInt(m[1], 10) % 12
+  if (m[3].toUpperCase() === 'PM') h += 12
+  const part = h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात'
+  return `${part} ${m[1]}:${m[2]} बजे`
+}
+
+// True if the text is written in Hindi (Devanagari). Festival / promo texts
+// come from Supabase; only Hindi ones are sent as they are.
+function isHindiText(t) {
+  return /[\u0900-\u097F]/.test(t || '')
+}
+
+// Greeting + body + signature + footer.
+function hindiMessage(name, bodyLines) {
+  return [`नमस्ते ${name} जी,`, '', ...bodyLines].join('\n') + SIGNATURE_HI + WHATSAPP_FOOTER
 }
 
 // Records every send attempt (sent / failed / skipped) so the admin panel's
@@ -619,10 +648,11 @@ async function checkFollowUpsAndNotify() {
   const groups = groupDueRowsByPhone(due, ptMap)
   for (const group of groups) {
     const patient = group.patient
-    const dateStr = new Date(tomorrowStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
-
-    const englishMsg = `Hi ${patient.name}, this is Usha Multi Speciality Dental Clinic. This is a reminder that your follow-up with Dr. Suresh Kumar is tomorrow, ${dateStr}. Please let us know if this works for you, or if you'd like to reschedule.`
-    const msg = bilingual(`Namaste ${patient.name}, ye Usha Dental Clinic hai — aapka follow-up kal hai.`, englishMsg) + WHATSAPP_FOOTER
+    const msg = hindiMessage(patient.name, [
+      `यह आपको याद दिलाने के लिए है कि कल, ${hiDate(tomorrowStr)} को ${CLINIC_HI} में ${DOCTOR_HI} के साथ आपकी फॉलो-अप जाँच निर्धारित है।`,
+      '',
+      'कृपया समय पर क्लिनिक पहुँचें। यदि आप तारीख बदलना चाहते हैं, तो इसी नंबर पर हमें संदेश भेजें।',
+    ])
 
     try {
       const sent = await sendFollowUpReminder({ group, todayStr, msg })
@@ -738,8 +768,11 @@ async function checkFeedbackRequestsAndNotify() {
   for (const group of groups) {
     const patient = group.patient
 
-    const englishMsg = `Hi ${patient.name}, thank you for visiting Usha Multi Speciality Dental Clinic. We'd love your feedback on your visit with Dr. Suresh Kumar — how was your experience?`
-    const msg = bilingual(`Namaste ${patient.name}, Usha Dental Clinic mein aapki visit kaisi rahi? Hume feedback bataiye.`, englishMsg) + WHATSAPP_FOOTER
+    const msg = hindiMessage(patient.name, [
+      `${CLINIC_HI} में पधारने के लिए आपका धन्यवाद।`,
+      '',
+      `${DOCTOR_HI} के साथ आपका अनुभव कैसा रहा? आपकी राय हमारे लिए बहुत महत्वपूर्ण है — कृपया इसी संदेश का उत्तर देकर हमें बताएँ।`,
+    ])
 
     try {
       const sent = await sendConsultationNotice({ group, column: 'feedback_sent_at', type: 'feedback_request', msg })
@@ -808,8 +841,11 @@ async function checkResolutionFollowupsAndNotify() {
   for (const group of groups) {
     const patient = group.patient
 
-    const englishMsg = `This is Usha Multi Speciality Dental Clinic. It's been a week since your last visit — has your problem been resolved? Let us know if you're still facing any issue.`
-    const msg = bilingual(`Namaste ${patient.name}, aapki visit ko ek hafta ho gaya — kya aapki problem thik ho gayi?`, englishMsg) + WHATSAPP_FOOTER
+    const msg = hindiMessage(patient.name, [
+      `${CLINIC_HI} में आपकी पिछली विज़िट को एक सप्ताह हो गया है। आशा है कि अब आप बेहतर महसूस कर रहे हैं।`,
+      '',
+      'क्या आपकी समस्या ठीक हो गई है? यदि अब भी कोई परेशानी है, तो कृपया इसी नंबर पर हमें बताएँ — हम आपकी सहायता के लिए सदैव उपलब्ध हैं।',
+    ])
 
     try {
       const sent = await sendConsultationNotice({ group, column: 'resolution_followup_sent_at', type: 'resolution_followup', msg })
@@ -867,9 +903,18 @@ async function checkAppointmentRemindersAndNotify() {
       logMessage({ number: cleanPhone(appt.phone), name: appt.name, type: 'appointment_reminder', status: 'skipped', reason: 'already sent today' })
       continue // already reminded this appointment today (e.g. by the backup scheduler)
     }
-    const timeStr = appt.preferred_time ? ` at ${appt.preferred_time}` : ''
-    const englishMsg = `Hi ${appt.name}, this is a reminder from Usha Multi Speciality Dental Clinic \u2014 your appointment with Dr. Suresh Kumar for ${appt.service || 'your consultation'} is tomorrow${timeStr}. See you soon!`
-    const msg = bilingual(`Namaste ${appt.name}, kal aapki appointment hai Dr. Suresh Kumar ke saath — milte hain!`, englishMsg) + WHATSAPP_FOOTER
+    const details = []
+    if (appt.service) details.push(`🦷 सेवा: ${appt.service}`)
+    details.push(`📅 तारीख: कल, ${hiDate(appt.preferred_date)}`)
+    if (appt.preferred_time) details.push(`⏰ समय: ${hiTime(appt.preferred_time)}`)
+    details.push(`👨‍⚕️ डॉक्टर: ${DOCTOR_HI}`)
+    const msg = hindiMessage(appt.name, [
+      `यह आपको याद दिलाने के लिए है कि कल ${CLINIC_HI} में आपकी अपॉइंटमेंट है।`,
+      '',
+      ...details,
+      '',
+      'कृपया निर्धारित समय से 10 मिनट पहले पहुँचें। यदि आप किसी कारणवश नहीं आ पाएँगे, तो कृपया इसी नंबर पर हमें सूचित करें।',
+    ])
 
     try {
       await sendWhatsAppMessage(cleanPhone(appt.phone), msg, undefined, { name: appt.name, type: 'appointment_reminder' })
@@ -929,8 +974,11 @@ async function checkBirthdaysAndNotify() {
       logMessage({ number: cleanPhone(patient.phone), name: patient.name, type: 'birthday', status: 'skipped', reason: 'already sent today' })
       continue // already wished today (e.g. by the backup scheduler)
     }
-    const englishMsg = `Hi ${patient.name}, wishing you a very Happy Birthday from all of us at Usha Multi Speciality Dental Clinic! 🎂 May you have a wonderful year ahead filled with health and happy smiles. 🦷`
-    const msg = bilingual(`Namaste ${patient.name}, Janamdin ki hardik shubhkamnayein! 🎂`, englishMsg) + WHATSAPP_FOOTER
+    const msg = hindiMessage(patient.name, [
+      `${CLINIC_HI} परिवार की ओर से आपको जन्मदिन की हार्दिक शुभकामनाएँ! 🎂`,
+      '',
+      'ईश्वर करे आने वाला वर्ष आपके लिए उत्तम स्वास्थ्य, सुख-समृद्धि और मुस्कान से भरा हो। 🦷',
+    ])
     try {
       await sendWhatsAppMessage(cleanPhone(patient.phone), msg, undefined, { name: patient.name, type: 'birthday' })
       sentCount++
@@ -1013,8 +1061,15 @@ async function checkFestivalsAndNotify() {
       logMessage({ number: cleanPhone(patient.phone), name: patient.name, type: `festival:${festivalSlug}`, status: 'skipped', reason: 'already sent today' })
       continue // already wished today (e.g. by the backup scheduler)
     }
-    const englishMsg = festival.message_template.replace(/{name}/g, patient.name)
-    const msg = bilingual(`Namaste ${patient.name}, ${festival.name} ki hardik shubhkamnayein!`, englishMsg) + WHATSAPP_FOOTER
+    // A Hindi message_template in Supabase is used as written; otherwise a
+    // standard Hindi wish with the festival's name.
+    const msg = isHindiText(festival.message_template)
+      ? hindiMessage(patient.name, [festival.message_template.replace(/{name}/g, patient.name)])
+      : hindiMessage(patient.name, [
+          `${CLINIC_HI} परिवार की ओर से आपको और आपके परिवार को ${festival.name} की हार्दिक शुभकामनाएँ! 🙏`,
+          '',
+          'यह पर्व आपके जीवन में सुख, समृद्धि और अच्छा स्वास्थ्य लेकर आए।',
+        ])
     try {
       await sendWhatsAppMessage(cleanPhone(patient.phone), msg, undefined, { name: patient.name, type: `festival:${festivalSlug}` })
       sentCount++
@@ -1059,6 +1114,12 @@ async function checkMonthlyPromoAndNotify() {
     console.log('  Monthly promo is inactive or not set up — skipping.')
     return { checked: 0, sent: 0, skipped: 'inactive' }
   }
+  // Patients only get Hindi messages: an English promo text is not sent.
+  if (!isHindiText(promo.message_template)) {
+    console.log('  Monthly promo text is not in Hindi — skipping. Update monthly_promo.message_template in Supabase.')
+    logMessage({ type: 'monthly_promo', status: 'skipped', reason: 'promo text is not in Hindi — update monthly_promo in Supabase' })
+    return { checked: 0, sent: 0, skipped: 'promo_not_hindi' }
+  }
 
   // Only active patients, to keep the list smaller and more relevant.
   const { data: patients, error } = await supabase
@@ -1081,8 +1142,7 @@ async function checkMonthlyPromoAndNotify() {
       logMessage({ number: cleanPhone(patient.phone), name: patient.name, type: 'monthly_promo', status: 'skipped', reason: 'already sent today' })
       continue // already sent today (e.g. by the backup scheduler)
     }
-    const englishMsg = promo.message_template.replace(/{name}/g, patient.name)
-    const msg = bilingual(`Namaste ${patient.name}, Usha Dental Clinic — Sitamarhi ka bharosemand dental care, Dr. Suresh Kumar ke saath.`, englishMsg) + WHATSAPP_FOOTER
+    const msg = hindiMessage(patient.name, [promo.message_template.replace(/{name}/g, patient.name)])
     try {
       await sendWhatsAppMessage(cleanPhone(patient.phone), msg, undefined, { name: patient.name, type: 'monthly_promo' })
       sentCount++
@@ -1311,11 +1371,16 @@ app.post('/logout', requireAdminAuth, async (req, res) => {
 const BOOKING_WINDOW_MS = 30 * 60 * 1000
 
 function bookingConfirmationText(appt) {
-  const dateStr = appt.preferred_date
-    ? new Date(appt.preferred_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
-    : ''
-  const englishMsg = `Hi ${appt.name}, thank you for reaching out to Usha Multi Speciality Dental Clinic! We've received your appointment request${appt.service ? ` for ${appt.service}` : ''}${dateStr ? ` on ${dateStr}` : ''}${appt.preferred_time ? ` at ${appt.preferred_time}` : ''}. Our team will review it and you'll get another WhatsApp message here as soon as it's confirmed. 🦷`
-  return bilingual(`Namaste ${appt.name}, humein aapki appointment request mil gayi hai — jald hi confirm karke bataayenge.`, englishMsg) + WHATSAPP_FOOTER
+  const details = []
+  if (appt.service) details.push(`🦷 सेवा: ${appt.service}`)
+  if (appt.preferred_date) details.push(`📅 पसंदीदा तारीख: ${hiDate(appt.preferred_date)}`)
+  if (appt.preferred_time) details.push(`⏰ पसंदीदा समय: ${hiTime(appt.preferred_time)}`)
+  return hindiMessage(appt.name, [
+    `${CLINIC_HI} से संपर्क करने के लिए धन्यवाद। आपका अपॉइंटमेंट अनुरोध हमें प्राप्त हो गया है।`,
+    ...(details.length ? ['', ...details] : []),
+    '',
+    'हमारी टीम शीघ्र ही इसकी पुष्टि करके इसी नंबर पर आपको सूचित करेगी।',
+  ])
 }
 
 async function handlePublicBookingConfirmation(req, res) {

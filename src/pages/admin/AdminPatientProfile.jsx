@@ -4,22 +4,14 @@ import { supabase, notifierHeaders } from '../../lib/supabase'
 import { generatePatientPDF, generatePatientPDFBlob } from '../../lib/generatePatientPDF'
 import { generateInvoicePDF } from '../../lib/generateInvoicePDF'
 import { portalPassword } from '../../lib/patientPortal'
+import { welcomeMsg as buildWelcomeMsg, portalLoginMsg, prescriptionMsg, invoiceMsg, healthReportMsg } from '../../lib/whatsappMessages'
 
 const TABS = ['Overview', 'Medical History', 'Consultations', 'Billing', 'Notes', 'Documents', 'Appointments']
 const TAGS = ['Root Canal', 'Orthodontics', 'Implant', 'Cosmetic', 'Pediatric', 'VIP', 'Follow-up Due']
 const AVATAR_COLORS = ['#b9914f', '#1e6f6a', '#4a3d8f', '#8f3d3d', '#3d6b8f', '#6b8f3d', '#8f6b3d']
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
-// Appended to every automatic WhatsApp message sent from this app. WhatsApp
-// renders *text* wrapped in single asterisks as bold, and still auto-links
-// the URL inside it.
-const WHATSAPP_FOOTER = '\n\n*Book your appointment on www.ushadental.com*'
-
-// Short Hindi line on top, a divider, then the English message below — keeps
-// every WhatsApp message bilingual without doubling its length.
-function bilingual(hindiLine, englishBody) {
-  return `${hindiLine}\n➖➖➖➖➖➖➖➖➖➖\n${englishBody}`
-}
+// WhatsApp message texts (formal Hindi) live in src/lib/whatsappMessages.js.
 
 // ─── Medicine Builder (quick-tap Rx, no free typing needed) ───
 const DENTAL_MEDICINES = [
@@ -241,7 +233,7 @@ export default function AdminPatientProfile() {
       // Phir WhatsApp kholo with message
       const phone = (patient.phone || '').replace(/[^\d]/g, '')
       const msg = encodeURIComponent(
-        `Dear ${patient.name},\n\nYour health report from Usha Multi Speciality Dental Clinic has been downloaded on your device.\n\nPlease find it in your Downloads folder and attach it here if needed.\n\nFor appointments: ushamultispecialitydentalclinic.com\n\n— Dr. Suresh Kumar, Usha Multi Speciality Dental Clinic`
+        healthReportMsg({ name: patient.name })
       )
       setTimeout(() => {
         window.open(`https://wa.me/${phone}?text=${msg}`, '_blank')
@@ -550,14 +542,7 @@ export default function AdminPatientProfile() {
       // Welcome message
       if (patient.phone) {
         const pw = portalPassword(patient.phone)
-        const loginBlock = data.patient_code
-          ? `\n\n🔐 *Your Patient Dashboard login*\nPatient ID: *${data.patient_code}*${pw ? `\nPassword: *${pw}*` : ''}\nLogin here: www.ushadental.com/patient-login\n\nSee your medicines, bills and reports, and book your next appointment anytime.`
-          : ''
-        const englishMsg = `Hi ${patient.name}, welcome to Usha Multi Speciality Dental Clinic! Your patient record has been created. We look forward to taking care of your dental health. \ud83e\uddf7${loginBlock}`
-        const welcomeMsg = bilingual(
-          `Namaste ${patient.name}, Usha Dental Clinic mein aapka swagat hai — aapka record ban gaya hai.${data.patient_code ? ` Aapki Patient ID ${data.patient_code}${pw ? ` aur password ${pw} (mobile ke last 4 ank)` : ''} hai.` : ''}`,
-          englishMsg
-        ) + WHATSAPP_FOOTER
+        const welcomeMsg = buildWelcomeMsg({ name: patient.name, patientCode: data.patient_code, password: pw })
         const phoneToSend = cleanPhone(patient.phone)
         fetch(`${WHATSAPP_API}/notify`, {
           method: 'POST',
@@ -653,13 +638,14 @@ export default function AdminPatientProfile() {
     }
   }
 
-  function buildPrescriptionWhatsAppMessage(consult, prescriptionText) {
-    const lines = [`Hi ${patient.name}, here is your prescription from Usha Multi Speciality Dental Clinic 🦷`]
-    if (consult.chief_complaint) lines.push(`\n📝 Reason: ${consult.chief_complaint}`)
-    lines.push(`\n💊 Prescription:\n${prescriptionText}`)
-    if (consult.follow_up_date) lines.push(`\n📅 Follow-up: ${fmtDate(consult.follow_up_date)}${consult.follow_up_notes ? ` — ${consult.follow_up_notes}` : ''}`)
-    lines.push(`\nPlease follow the dosage exactly as prescribed. Call us if you have any questions. Take care! 🙏`)
-    return bilingual(`Namaste ${patient.name}, aapki prescription neeche di gayi hai.`, lines.join('\n')) + WHATSAPP_FOOTER
+  function buildPrescriptionWhatsAppMessage(consult, prescriptionText, medicines) {
+    return prescriptionMsg({
+      name: patient.name,
+      medicines,
+      prescriptionText,
+      followUpDate: consult.follow_up_date,
+      followUpNotes: consult.follow_up_notes,
+    })
   }
 
   async function addConsultation() {
@@ -683,7 +669,7 @@ export default function AdminPatientProfile() {
     const finalPrescription = builtPrescription || rest.prescription
     if (shouldSendWhatsApp && finalPrescription && patient.phone) {
       const phoneToSend = cleanPhone(patient.phone)
-      const msgText = buildPrescriptionWhatsAppMessage(payload, finalPrescription)
+      const msgText = buildPrescriptionWhatsAppMessage(payload, finalPrescription, builtPrescription ? medicines : null)
       sendWhatsApp(phoneToSend, msgText, 'prescription', patient.name).then(ok => {
         if (!ok) alert('Consultation saved, but the WhatsApp prescription message could not be sent. You can resend it manually from WhatsApp.')
       })
@@ -716,28 +702,7 @@ export default function AdminPatientProfile() {
   }
 
   function buildInvoiceWhatsAppMessage(inv) {
-    const due = Math.max(inv.total_amount - inv.paid_amount, 0)
-    const lines = [`Hi ${patient.name}, here is your invoice from Usha Multi Speciality Dental Clinic 🦷`]
-    lines.push(`\n🧾 Invoice: ${inv.invoice_number}`)
-    lines.push(`📅 Date: ${fmtDate(inv.date)}`)
-    lines.push(`\nItems:`)
-    inv.items.forEach(it => lines.push(`• ${it.description} — ₹${Number(it.amount).toLocaleString('en-IN')}`))
-    if (inv.discount_amount > 0) {
-      lines.push(`\nSubtotal: ₹${invoiceItemsTotal(inv.items).toLocaleString('en-IN')}`)
-      lines.push(`Discount: -₹${Number(inv.discount_amount).toLocaleString('en-IN')}`)
-    }
-    lines.push(`\nTotal: ₹${inv.total_amount.toLocaleString('en-IN')}`)
-    lines.push(`Paid: ₹${inv.paid_amount.toLocaleString('en-IN')}`)
-    if (due > 0) {
-      lines.push(`Due: ₹${due.toLocaleString('en-IN')}`)
-      lines.push(`\nYou can pay the balance at your convenience or during your next visit. 🙏`)
-    } else {
-      lines.push(`\nThank you for your payment! 🙏`)
-    }
-    const hindiLine = due > 0
-      ? `Namaste ${patient.name}, aapka invoice neeche diya gaya hai — ₹${due.toLocaleString('en-IN')} baaki hai.`
-      : `Namaste ${patient.name}, aapka invoice neeche diya gaya hai — payment ke liye dhanyavaad.`
-    return bilingual(hindiLine, lines.join('\n')) + WHATSAPP_FOOTER
+    return invoiceMsg({ name: patient.name, ...inv })
   }
 
   async function addInvoice() {
@@ -1039,8 +1004,7 @@ export default function AdminPatientProfile() {
                     onClick={async () => {
                       if (!window.confirm(`Send Patient Dashboard login (ID + password) to ${patient.name} on WhatsApp?`)) return
                       const pw = portalPassword(patient.phone)
-                      const english = `Hi ${patient.name}, here is your Patient Dashboard login for Usha Multi Speciality Dental Clinic 🦷\n\nPatient ID: *${patient.patient_code}*\nPassword: *${pw}*\nLogin here: www.ushadental.com/patient-login\n\nSee your medicines, bills and reports, and book your next appointment anytime.`
-                      const text = bilingual(`Namaste ${patient.name}, aapki Patient ID ${patient.patient_code} aur password ${pw} (mobile ke last 4 ank) hai.`, english) + WHATSAPP_FOOTER
+                      const text = portalLoginMsg({ name: patient.name, patientCode: patient.patient_code, password: pw })
                       const ok = await sendWhatsApp(cleanPhone(patient.phone), text, 'portal_login', patient.name)
                       setMsg(ok ? 'Login details sent on WhatsApp ✓' : 'Could not send on WhatsApp — check the WhatsApp tab')
                     }}

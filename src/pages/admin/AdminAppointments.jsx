@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, notifierHeaders } from '../../lib/supabase'
+import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
 
 const TABS = ['all', 'pending', 'confirmed', 'cancelled']
 const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
-const WHATSAPP_FOOTER = '\n\n*Book your appointment on www.ushadental.com*'
 
 // Last 10 digits — so "+91 98765 43210", "098765 43210" and "9876543210" all match.
 function phoneKey(phone) {
@@ -18,11 +18,6 @@ function cleanPhone(phone) {
   return p
 }
 
-// Short Hindi line on top, a divider, then the English message below — keeps
-// every WhatsApp message bilingual without doubling its length.
-function bilingual(hindiLine, englishBody) {
-  return `${hindiLine}\n➖➖➖➖➖➖➖➖➖➖\n${englishBody}`
-}
 
 export default function AdminAppointments() {
   const [appts, setAppts] = useState([])
@@ -64,10 +59,7 @@ export default function AdminAppointments() {
     setAppts(prev => prev.map(a => a.id === appt.id ? { ...a, status } : a))
 
     if (status === 'confirmed') {
-      const dateStr = appt.preferred_date ? new Date(appt.preferred_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'a date our team will confirm'
-      const timeStr = appt.preferred_time ? ` at ${appt.preferred_time}` : ''
-      const englishMsg = `Hi ${appt.name}, this is Usha Multi Speciality Dental Clinic confirming your appointment with Dr. Suresh Kumar for ${appt.service || 'consultation'} on ${dateStr}${timeStr}. Looking forward to seeing you!`
-      const msg = bilingual(`Namaste ${appt.name}, aapki appointment confirm ho gayi hai — ${dateStr}${timeStr} ko milte hain.`, englishMsg) + WHATSAPP_FOOTER
+      const msg = appointmentConfirmationMsg(appt)
 
       try {
         const res = await fetch(`${WHATSAPP_API}/notify`, {

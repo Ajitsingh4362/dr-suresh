@@ -1,6 +1,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { Routes, Route, NavLink, Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase, notifierHeaders } from '../lib/supabase'
+import { appointmentConfirmationMsg, followUpManualMsg } from '../lib/whatsappMessages'
 import SEO from '../components/SEO'
 import lazyWithRetry from '../lib/lazyWithRetry'
 // Devices stays a normal import: its helpers run at login time.
@@ -24,7 +25,6 @@ const AdminWhatsApp = lazyWithRetry(() => import('./admin/AdminWhatsApp'))
 
 // Same Render-hosted Baileys service used by the WhatsApp admin tab
 const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
-const WHATSAPP_FOOTER = '\n\n*Book your appointment on www.ushadental.com*'
 
 // Blue = existing patient, gold = new person. Always paired with a text label.
 const EXISTING_BLUE = '#2563a8'
@@ -131,15 +131,7 @@ function AdminHeader() {
   async function sendFollowUpWhatsApp(f) {
     if (!f.patients?.phone) return
     const todayStr = new Date().toISOString().split('T')[0]
-    const daysAway = Math.round((new Date(f.follow_up_date) - new Date(todayStr)) / 86400000)
-    const dateStr = new Date(f.follow_up_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
-
-    let line
-    if (daysAway <= 0) line = `Today is your follow-up date with Dr. Suresh Kumar at Usha Multi Speciality Dental Clinic.`
-    else if (daysAway === 1) line = `This is a reminder that your follow-up with Dr. Suresh Kumar is tomorrow, ${dateStr}.`
-    else line = `This is a reminder that your follow-up with Dr. Suresh Kumar is scheduled on ${dateStr}.`
-
-    const msg = encodeURIComponent(`Hi ${f.patients.name}, this is Usha Multi Speciality Dental Clinic. ${line} Please let us know if this works for you, or if you'd like to reschedule. 🦷${WHATSAPP_FOOTER}`)
+    const msg = encodeURIComponent(followUpManualMsg({ name: f.patients.name, followUpDate: f.follow_up_date, todayStr }))
     window.open(`https://wa.me/${cleanPhone(f.patients.phone)}?text=${msg}`, '_blank')
     // Remove from today's list, but it comes back tomorrow if the follow-up date hasn't passed yet
     setFollowUps(prev => prev.filter(x => x.id !== f.id))
@@ -157,7 +149,7 @@ function AdminHeader() {
       const phone = cleanPhone(appt.phone)
       if (!phone || phone.length < 12) throw new Error('Invalid phone number: "' + appt.phone + '"')
 
-      const msg = `Hi ${appt.name}, your appointment with Dr. Suresh Kumar has been confirmed${appt.preferred_date ? ` for ${new Date(appt.preferred_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}` : ''}${appt.preferred_time ? ` at ${appt.preferred_time}` : ''}. Looking forward to seeing you! \ud83c\udf3f${WHATSAPP_FOOTER}`
+      const msg = appointmentConfirmationMsg(appt)
 
       const res = await fetch(`${WHATSAPP_API}/notify`, {
         method: 'POST',
