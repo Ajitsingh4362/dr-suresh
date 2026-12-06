@@ -5,5 +5,16 @@ export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJh
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
+// Headers for admin calls to the WhatsApp service's /notify. The service only
+// sends free-text messages for a logged-in admin, so the admin's current
+// Supabase login token goes with every request.
+export async function notifierHeaders() {
+  const { data } = await supabase.auth.getSession()
+  const token = data?.session?.access_token
+  return token
+    ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' }
+}
+
 export const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'UshaDental@2026'
 export const ADMIN_PHONE = (import.meta.env.VITE_ADMIN_PHONE || '918987367274').replace(/[^\d]/g, '')

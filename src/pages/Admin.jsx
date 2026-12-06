@@ -1,6 +1,6 @@
 import { useState, useEffect, Suspense } from 'react'
 import { Routes, Route, NavLink, Link, Navigate, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, notifierHeaders } from '../lib/supabase'
 import SEO from '../components/SEO'
 import lazyWithRetry from '../lib/lazyWithRetry'
 // Devices stays a normal import: its helpers run at login time.
@@ -161,7 +161,7 @@ function AdminHeader() {
 
       const res = await fetch(`${WHATSAPP_API}/notify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await notifierHeaders(),
         body: JSON.stringify({ number: phone, message: msg }),
       })
       const data = await res.json()

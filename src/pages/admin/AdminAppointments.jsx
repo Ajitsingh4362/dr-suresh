@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../../lib/supabase'
+import { supabase, notifierHeaders } from '../../lib/supabase'
 
 const TABS = ['all', 'pending', 'confirmed', 'cancelled']
 const WHATSAPP_API = 'https://dr-suresh-whatsapp.onrender.com'
@@ -72,7 +72,7 @@ export default function AdminAppointments() {
       try {
         const res = await fetch(`${WHATSAPP_API}/notify`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await notifierHeaders(),
           body: JSON.stringify({ number: cleanPhone(appt.phone), message: msg, type: 'appointment_confirmation', name: appt.name }),
         })
         const data = await res.json()

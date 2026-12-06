@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { supabase } from '../../lib/supabase'
+import { supabase, notifierHeaders } from '../../lib/supabase'
 import { generatePatientPDF, generatePatientPDFBlob } from '../../lib/generatePatientPDF'
 import { generateInvoicePDF } from '../../lib/generateInvoicePDF'
 import { portalPassword } from '../../lib/patientPortal'
@@ -561,7 +561,7 @@ export default function AdminPatientProfile() {
         const phoneToSend = cleanPhone(patient.phone)
         fetch(`${WHATSAPP_API}/notify`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await notifierHeaders(),
           body: JSON.stringify({ number: phoneToSend, message: welcomeMsg, type: 'welcome', name: patient.name }),
         })
           .then(res => res.json())
@@ -641,7 +641,7 @@ export default function AdminPatientProfile() {
     try {
       const res = await fetch(`${WHATSAPP_API}/notify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await notifierHeaders(),
         body: JSON.stringify({ number, message, type, name }),
       })
       const data = await res.json()

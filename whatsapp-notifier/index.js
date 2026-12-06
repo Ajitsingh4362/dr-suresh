@@ -15,7 +15,9 @@
 // Endpoints (default port 3001):
 //   GET  /status          -> { connected: true/false }                                    [public]
 //   GET  /qr               -> { qr: "data:image/png;base64,..." } or { qr: null }          [admin session required]
-//   POST /notify           -> { "number": "917255049328", "message": "..." }               [public, rate-limited]
+//   POST /notify           -> { "number": "917255049328", "message": "..." }               [admin session required]
+//                             Without login only { number, type: "booking_confirmation" } works, and only
+//                             if that number made a booking in the last 30 min (text is built by the server).
 //   POST /logout           -> disconnects WhatsApp                                         [admin session required]
 //   POST /check-followups  -> manually trigger the follow-up reminder check (for testing)   [admin session required]
 //   POST /check-birthdays  -> manually trigger the birthday-wish check (for testing)         [admin session required]
@@ -28,9 +30,10 @@
 //
 // "admin session required" = the caller must send an Authorization: Bearer <token> header
 // with a currently-valid Supabase auth token (the same token the admin panel already holds
-// after logging in). /notify stays public on purpose — the public booking form on the
-// website calls it directly (before anyone has logged in) to send the "we got your request"
-// confirmation message — so it's protected by a rate limit instead of a login check.
+// after logging in) AND that login's email must be listed in the ADMIN_EMAILS env var.
+// The public booking form calls /notify without logging in, so that one path is limited
+// to the server-built booking confirmation (see handlePublicBookingConfirmation) plus a
+// per-visitor rate limit.
 //
 // The four /check-* endpoints additionally accept an `X-Cron-Secret: <CRON_SECRET>` header
 // instead of an admin session — this lets a free external scheduler call them directly as a
@@ -405,15 +408,16 @@ function isPermanentSendError(err) {
 
 // Groups due consultation rows so each person gets ONE message, even if they
 // have several consultation entries (or two patient records with the same
-// mobile number). Returns [{ phone, patient, rowIds }].
+// mobile number). Returns [{ phone, patient, rowIds, rows }].
 function groupDueRowsByPhone(rows, ptMap) {
   const groups = new Map()
   for (const row of rows) {
     const patient = ptMap[row.patient_id]
     if (!patient?.phone) continue
     const phone = cleanPhone(patient.phone)
-    if (!groups.has(phone)) groups.set(phone, { phone, patient, rowIds: [] })
+    if (!groups.has(phone)) groups.set(phone, { phone, patient, rowIds: [], rows: [] })
     groups.get(phone).rowIds.push(row.id)
+    groups.get(phone).rows.push(row)
   }
   return [...groups.values()]
 }
@@ -462,10 +466,10 @@ async function checkFollowUpsAndNotify() {
     return { checked: 0, sent: 0, skipped: 'not_connected' }
   }
 
-  const today = new Date()
-  const in2Days = new Date(today)
-  in2Days.setDate(in2Days.getDate() + 2)
-  const todayStr = today.toISOString().split('T')[0]
+  // India dates, so "today" never depends on the server's own timezone.
+  const todayStr = todayIST()
+  const in2Days = new Date(`${todayStr}T00:00:00Z`)
+  in2Days.setUTCDate(in2Days.getUTCDate() + 2)
   const in2DaysStr = in2Days.toISOString().split('T')[0]
 
   const { data: rows, error: err1 } = await supabase
@@ -501,12 +505,16 @@ async function checkFollowUpsAndNotify() {
   ;(patients || []).forEach(p => { ptMap[p.id] = p })
 
   let sentCount = 0
-  for (const row of due) {
-    const patient = ptMap[row.patient_id]
-    if (!patient?.phone) continue
+  // One message per phone number, even if the person has several due
+  // consultation rows (or two patient records share the number).
+  const groups = groupDueRowsByPhone(due, ptMap)
+  for (const group of groups) {
+    const patient = group.patient
+    // Remind about the nearest follow-up date of this person's due rows.
+    const followUpDate = group.rows.map(r => r.follow_up_date).sort()[0]
 
-    const daysAway = Math.round((new Date(row.follow_up_date) - new Date(todayStr)) / 86400000)
-    const dateStr = new Date(row.follow_up_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
+    const daysAway = Math.round((new Date(followUpDate) - new Date(todayStr)) / 86400000)
+    const dateStr = new Date(followUpDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
 
     let line
     if (daysAway <= 0) line = `Today is your follow-up date with Dr. Suresh Kumar at Usha Multi Speciality Dental Clinic.`
@@ -517,8 +525,8 @@ async function checkFollowUpsAndNotify() {
     const msg = bilingual(`Namaste ${patient.name}, ye Usha Dental Clinic hai — aapka follow-up ${daysAway <= 0 ? 'aaj hai' : daysAway === 1 ? 'kal hai' : dateStr + ' ko hai'}.`, englishMsg) + WHATSAPP_FOOTER
 
     try {
-      await sendWhatsAppMessage(cleanPhone(patient.phone), msg, undefined, { name: patient.name, type: 'follow_up' })
-      await supabase.from('patient_consultations').update({ last_reminder_sent_date: todayStr }).eq('id', row.id)
+      const sent = await sendFollowUpReminder({ group, todayStr, msg })
+      if (!sent) continue
       sentCount++
       console.log(`  Sent reminder to ${patient.name} (${patient.phone})`)
       await new Promise(r => setTimeout(r, 2000)) // small gap between messages
@@ -527,8 +535,53 @@ async function checkFollowUpsAndNotify() {
     }
   }
 
-  console.log(`Follow-up check done. ${sentCount}/${due.length} reminders sent.`)
-  return { checked: due.length, sent: sentCount }
+  console.log(`Follow-up check done. ${sentCount}/${groups.length} reminders sent.`)
+  return { checked: groups.length, sent: sentCount }
+}
+
+// Same safety rules as sendConsultationNotice(), for the daily follow-up
+// reminder (which is marked per day in last_reminder_sent_date):
+// - marks all of this person's due rows as "reminded today" BEFORE sending,
+//   and only rows not already marked, so two overlapping runs (e.g. during a
+//   Render redeploy) can't both send;
+// - a wrong-format number is not sent to (logged as failed);
+// - permanent failures stay marked for today; temporary failures put the
+//   old values back so a later run today retries.
+async function sendFollowUpReminder({ group, todayStr, msg }) {
+  const { phone, patient, rowIds, rows } = group
+  const { data: claimed, error: claimErr } = await supabase
+    .from('patient_consultations')
+    .update({ last_reminder_sent_date: todayStr })
+    .in('id', rowIds)
+    .or(`last_reminder_sent_date.is.null,last_reminder_sent_date.neq.${todayStr}`)
+    .select('id')
+  if (claimErr) throw claimErr
+  if (!claimed || claimed.length === 0) return false // another run already reminded today
+
+  try {
+    if (!isValidIndianMobile(phone)) {
+      logMessage({ number: phone, name: patient.name, type: 'follow_up', status: 'failed', reason: `${phone} - invalid number format (please correct the patient's mobile number)` })
+      throw new Error('invalid number format')
+    }
+    await sendWhatsAppMessage(phone, msg, undefined, { name: patient.name, type: 'follow_up' })
+    return true
+  } catch (err) {
+    if (!isPermanentSendError(err)) {
+      // Put back each row's previous last_reminder_sent_date.
+      const claimedIds = new Set(claimed.map(r => r.id))
+      const byPrev = new Map()
+      for (const r of rows) {
+        if (!claimedIds.has(r.id)) continue
+        const prev = r.last_reminder_sent_date || null
+        if (!byPrev.has(prev)) byPrev.set(prev, [])
+        byPrev.get(prev).push(r.id)
+      }
+      for (const [prev, ids] of byPrev) {
+        await supabase.from('patient_consultations').update({ last_reminder_sent_date: prev }).in('id', ids)
+      }
+    }
+    throw err
+  }
 }
 
 // ─── Automatic post-visit feedback request (5 hours after entry) ────────
@@ -1023,17 +1076,49 @@ app.use(express.json())
 // of endpoints is not a secret). This checks that the caller is sending a
 // currently-valid Supabase login session — the same one the admin panel
 // already has after logging in — before allowing those sensitive actions.
-async function requireAdminAuth(req, res, next) {
+//
+// A valid login alone is NOT enough: anyone can create a Supabase account if
+// sign-ups are open, and that must not unlock the clinic's WhatsApp. Only the
+// email addresses listed in ADMIN_EMAILS (Render -> Environment, comma
+// separated, e.g. "doctor@gmail.com,reception@gmail.com") count as admins.
+// If ADMIN_EMAILS is not set, nobody is treated as admin (safe default) and
+// the error says what to set.
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
+  .split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
+if (ADMIN_EMAILS.length === 0) {
+  console.warn('WARNING: ADMIN_EMAILS is not set. Admin panel actions (QR, logout, sending messages) will be refused until it is set in Render -> Environment.')
+}
+
+function bearerToken(req) {
   const authHeader = req.headers.authorization || ''
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null
-  if (!token) return res.status(401).json({ ok: false, error: 'Missing admin session token.' })
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null
+}
+
+// Returns { ok: true, user } for an allowed admin, otherwise { ok: false, status, error }.
+async function verifyAdmin(token) {
+  if (!token) return { ok: false, status: 401, error: 'Missing admin session token.' }
+  if (ADMIN_EMAILS.length === 0) {
+    return { ok: false, status: 503, error: 'ADMIN_EMAILS is not set on the WhatsApp server (Render -> Environment).' }
+  }
   try {
     const { data, error } = await supabase.auth.getUser(token)
-    if (error || !data?.user) return res.status(401).json({ ok: false, error: 'Invalid or expired admin session — please refresh the admin panel and log in again.' })
-    next()
+    if (error || !data?.user) {
+      return { ok: false, status: 401, error: 'Invalid or expired admin session — please refresh the admin panel and log in again.' }
+    }
+    const email = (data.user.email || '').toLowerCase()
+    if (!ADMIN_EMAILS.includes(email)) {
+      return { ok: false, status: 403, error: 'This login is not allowed to use the WhatsApp service.' }
+    }
+    return { ok: true, user: data.user }
   } catch (err) {
-    res.status(401).json({ ok: false, error: 'Could not verify admin session.' })
+    return { ok: false, status: 401, error: 'Could not verify admin session.' }
   }
+}
+
+async function requireAdminAuth(req, res, next) {
+  const result = await verifyAdmin(bearerToken(req))
+  if (!result.ok) return res.status(result.status).json({ ok: false, error: result.error })
+  next()
 }
 
 // The four automatic /check-* endpoints below normally only run via the
@@ -1056,9 +1141,16 @@ async function requireAdminOrCron(req, res, next) {
 // /notify has to stay reachable without login (the public booking form uses
 // it), so it gets a generous rate limit instead — enough headroom for real
 // bookings and admin actions, but not for someone scripting a spam flood.
+// The limit is counted per visitor. This service sits behind Render's proxy
+// (and Cloudflare), so the raw connection IP is the proxy's, shared by every
+// visitor — without the lines below, all visitors together shared one limit.
+// Cloudflare puts the visitor's real IP in CF-Connecting-IP; otherwise we use
+// the address Render's proxy reports (trust proxy = 1 hop).
+app.set('trust proxy', 1)
 const notifyLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 12,
+  keyGenerator: (req) => req.headers['cf-connecting-ip'] || req.ip,
   standardHeaders: true,
   legacyHeaders: false,
   message: { ok: false, error: 'Too many requests — please wait a minute and try again.' },
@@ -1098,8 +1190,74 @@ app.post('/logout', requireAdminAuth, async (req, res) => {
   }
 })
 
+// Public (not logged in) callers may ONLY trigger the "we got your booking
+// request" message, and only right after a real booking: there must be an
+// appointment request from that number in the last 30 minutes. The text is
+// built here from that appointment row, never taken from the caller, so a
+// stranger can't use the clinic's number to send their own messages. Each
+// appointment gets this message at most once.
+const BOOKING_WINDOW_MS = 30 * 60 * 1000
+
+function bookingConfirmationText(appt) {
+  const dateStr = appt.preferred_date
+    ? new Date(appt.preferred_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
+    : ''
+  const englishMsg = `Hi ${appt.name}, thank you for reaching out to Usha Multi Speciality Dental Clinic! We've received your appointment request${appt.service ? ` for ${appt.service}` : ''}${dateStr ? ` on ${dateStr}` : ''}${appt.preferred_time ? ` at ${appt.preferred_time}` : ''}. Our team will review it and you'll get another WhatsApp message here as soon as it's confirmed. 🦷`
+  return bilingual(`Namaste ${appt.name}, humein aapki appointment request mil gayi hai — jald hi confirm karke bataayenge.`, englishMsg) + WHATSAPP_FOOTER
+}
+
+async function handlePublicBookingConfirmation(req, res) {
+  const { number, type } = req.body || {}
+  if (type !== 'booking_confirmation') {
+    return res.status(401).json({ ok: false, error: 'Admin login required to send this message.' })
+  }
+  const phone = cleanPhone(String(number || ''))
+  if (!isValidIndianMobile(phone)) {
+    return res.status(400).json({ ok: false, error: 'Please enter a valid 10-digit mobile number.' })
+  }
+
+  const since = new Date(Date.now() - BOOKING_WINDOW_MS).toISOString()
+  const { data: recent, error } = await supabase
+    .from('appointments')
+    .select('id, name, phone, service, preferred_date, preferred_time, created_at')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) {
+    console.error('  Booking confirmation lookup failed:', error.message)
+    return res.status(500).json({ ok: false, error: 'Could not check the booking.' })
+  }
+  const appt = (recent || []).find(a => cleanPhone(a.phone) === phone)
+  if (!appt) {
+    logMessage({ number: phone, type: 'booking_confirmation', status: 'skipped', reason: 'no booking from this number in the last 30 minutes — not sent' })
+    return res.status(403).json({ ok: false, error: 'No recent booking found for this number.' })
+  }
+
+  const todayStr = todayIST()
+  const canSend = await claimNotificationSlot('appointment', appt.id, 'booking_confirmation', todayStr)
+  if (!canSend) {
+    logMessage({ number: phone, name: appt.name, type: 'booking_confirmation', status: 'skipped', reason: 'already sent for this booking' })
+    return res.json({ ok: true, duplicate: true })
+  }
+  try {
+    await sendWhatsAppMessage(phone, bookingConfirmationText(appt), undefined, { name: appt.name, type: 'booking_confirmation' })
+    res.json({ ok: true })
+  } catch (err) {
+    await releaseNotificationSlot('appointment', appt.id, 'booking_confirmation', todayStr)
+    res.status(500).json({ ok: false, error: err.message })
+  }
+}
+
 app.post('/notify', notifyLimiter, async (req, res) => {
-  const { number, message, mentionNumber, type, name } = req.body
+  // No login token -> only the public booking confirmation is allowed.
+  const token = bearerToken(req)
+  if (!token) return handlePublicBookingConfirmation(req, res)
+
+  // A token was sent, so it must belong to an allowed admin.
+  const admin = await verifyAdmin(token)
+  if (!admin.ok) return res.status(admin.status).json({ ok: false, error: admin.error })
+
+  const { number, message, mentionNumber, type, name } = req.body || {}
   if (!number || !message) {
     return res.status(400).json({ ok: false, error: 'number and message are required' })
   }
