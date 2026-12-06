@@ -508,6 +508,35 @@ export default function AdminPatientProfile() {
     setSaving(true)
     let patientId = id
 
+    // A new patient gets ONE WhatsApp message: welcome + login, plus the
+    // appointment fee receipt if a fee is taken below. It is sent once,
+    // after the fee step (or right away if saving stops early).
+    let pendingWelcome = null
+    const sendWelcomeOnce = (receipt) => {
+      if (!pendingWelcome) return
+      const w = pendingWelcome
+      pendingWelcome = null
+      const welcomeMsg = buildWelcomeMsg({ name: w.name, patientCode: w.patientCode, password: w.password, receipt })
+      notifierFetch('/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number: w.phone, message: welcomeMsg, type: 'welcome', name: w.name }),
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (!data.ok) {
+            console.error('Welcome WhatsApp message failed:', data.error)
+            alert('Patient saved, but the welcome WhatsApp message failed:\n\n' + data.error)
+          } else {
+            console.log('Welcome WhatsApp message sent to', w.phone)
+          }
+        })
+        .catch(err => {
+          console.error('Welcome WhatsApp message request failed:', err)
+          alert('Patient saved, but the welcome WhatsApp request itself failed:\n\n' + err.message)
+        })
+    }
+
     if (isNew) {
       // Duplicate guard: same mobile number already in records?
       const key = (patient.phone || '').replace(/[^\d]/g, '').slice(-10)
@@ -538,29 +567,14 @@ export default function AdminPatientProfile() {
       }
       navigate(`/admin/patients/${patientId}`, { replace: true })
 
-      // Welcome message
+      // Welcome message — sent after the fee step, so a fee receipt can go in it.
       if (patient.phone) {
-        const pw = portalPassword(patient.phone)
-        const welcomeMsg = buildWelcomeMsg({ name: patient.name, patientCode: data.patient_code, password: pw })
-        const phoneToSend = cleanPhone(patient.phone)
-        notifierFetch('/notify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ number: phoneToSend, message: welcomeMsg, type: 'welcome', name: patient.name }),
-        })
-          .then(res => res.json())
-          .then(data => {
-            if (!data.ok) {
-              console.error('Welcome WhatsApp message failed:', data.error)
-              alert('Patient saved, but the welcome WhatsApp message failed:\n\n' + data.error)
-            } else {
-              console.log('Welcome WhatsApp message sent to', phoneToSend)
-            }
-          })
-          .catch(err => {
-            console.error('Welcome WhatsApp message request failed:', err)
-            alert('Patient saved, but the welcome WhatsApp request itself failed:\n\n' + err.message)
-          })
+        pendingWelcome = {
+          name: patient.name,
+          phone: cleanPhone(patient.phone),
+          patientCode: data.patient_code,
+          password: portalPassword(patient.phone),
+        }
       } else {
         console.warn('No phone number on new patient — welcome message skipped.')
       }
@@ -572,10 +586,10 @@ export default function AdminPatientProfile() {
     // Save medical history
     if (medicalId) {
       const { error } = await supabase.from('patient_medical_history').update(medical).eq('id', medicalId)
-      if (error) { setMsg('Error: ' + error.message); setSaving(false); return }
+      if (error) { sendWelcomeOnce(null); setMsg('Error: ' + error.message); setSaving(false); return }
     } else {
       const { data, error } = await supabase.from('patient_medical_history').insert({ ...medical, patient_id: patientId }).select().single()
-      if (error) { setMsg('Error: ' + error.message); setSaving(false); return }
+      if (error) { sendWelcomeOnce(null); setMsg('Error: ' + error.message); setSaving(false); return }
       if (data) setMedicalId(data.id)
     }
 
@@ -605,9 +619,12 @@ export default function AdminPatientProfile() {
             note: 'Paid at invoice creation',
           })
         }
-        if (patient.phone) {
+        if (pendingWelcome) {
+          // New patient: the receipt goes inside the welcome message.
+          sendWelcomeOnce({ invoice_number: invoiceNumber, amount: feeAmt })
+        } else if (patient.phone) {
           const msgText = buildInvoiceWhatsAppMessage({ invoice_number: invoiceNumber, date: feeDate, items: [{ description: 'Appointment Fee', amount: feeAmt }], total_amount: feeAmt, paid_amount: feeAmt })
-          sendWhatsApp(cleanPhone(patient.phone), msgText).then(ok => {
+          sendWhatsApp(cleanPhone(patient.phone), msgText, 'invoice', patient.name).then(ok => {
             if (!ok) alert('Appointment fee saved, but the WhatsApp receipt could not be sent.')
           })
         }
@@ -615,6 +632,9 @@ export default function AdminPatientProfile() {
         fetchAll()
       }
     }
+
+    // New patient without a fee (or the fee could not be saved): welcome alone.
+    sendWelcomeOnce(null)
 
     setSaving(false)
     setMsg('Saved ✓')

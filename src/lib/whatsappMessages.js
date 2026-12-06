@@ -88,14 +88,23 @@ function loginBlock(patientCode, password) {
   return '\n' + lines.join('\n')
 }
 
-// ─── New patient: welcome (+ dashboard login) ───
-export function welcomeMsg({ name, patientCode, password }) {
-  const text = [
+// ─── New patient: welcome (+ dashboard login, + appointment fee receipt) ───
+// receipt (optional): { invoice_number, amount } — when the appointment fee
+// is taken while creating the patient, it goes in this same message, so the
+// patient gets ONE message instead of a welcome and a separate receipt.
+export function welcomeMsg({ name, patientCode, password, receipt }) {
+  const lines = [
     `नमस्ते ${name} जी,`,
     '',
     `${CLINIC_HI} में आपका हार्दिक स्वागत है। आपका पेशेंट रिकॉर्ड बना दिया गया है। आपके दाँतों के स्वास्थ्य की देखभाल करना हमारे लिए सम्मान की बात है।`,
-  ].join('\n')
-  return text + loginBlock(patientCode, password) + SIGNATURE + FOOTER_HI
+  ]
+  if (receipt && Number(receipt.amount) > 0) {
+    lines.push('')
+    lines.push('🧾 *अपॉइंटमेंट शुल्क की रसीद*')
+    lines.push(`बिल नंबर: ${receipt.invoice_number}`)
+    lines.push(`राशि: ${money(receipt.amount)} — भुगतान प्राप्त हुआ, धन्यवाद। 🙏`)
+  }
+  return lines.join('\n') + loginBlock(patientCode, password) + SIGNATURE + FOOTER_HI
 }
 
 // ─── "Send login on WhatsApp" from the patient profile ───
