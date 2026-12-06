@@ -1277,6 +1277,15 @@ app.get('/status', (req, res) => {
   res.json({ connected: isReady })
 })
 
+// Which WhatsApp number this service is linked to (shown in the admin
+// panel). Admin-only, like /qr. sock.user.id looks like
+// "918987367274:12@s.whatsapp.net" -> number "918987367274".
+app.get('/account', requireAdminAuth, (req, res) => {
+  const id = (isReady && sock?.user?.id) || null
+  const number = id ? id.split('@')[0].split(':')[0] : null
+  res.json({ ok: true, connected: isReady, number, name: (isReady && sock?.user?.name) || null })
+})
+
 app.get('/qr', requireAdminAuth, (req, res) => {
   res.json({ qr: currentQrDataUrl, connected: isReady })
 })

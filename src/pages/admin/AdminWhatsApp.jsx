@@ -28,6 +28,7 @@ export default function AdminWhatsApp() {
   const [logEntries, setLogEntries] = useState([])
   const [logLoading, setLogLoading] = useState(false)
   const [logError, setLogError] = useState(null)
+  const [account, setAccount] = useState(null) // { number, name } of the linked WhatsApp
   const pollRef = useRef(null)
   const statusPollRef = useRef(null)
   const failStreakRef = useRef(0) // consecutive /status failures — avoids flashing the warning on a single blip
@@ -48,6 +49,26 @@ export default function AdminWhatsApp() {
   useEffect(() => {
     if (view === 'log') fetchLog()
   }, [view])
+
+  // Once connected, ask which number is linked (admin-only endpoint).
+  useEffect(() => {
+    if (!connected) { setAccount(null); return }
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(`${NOTIFIER_URL}/account`, { headers: await authHeaders() })
+        const data = await res.json()
+        if (!cancelled && data.ok && data.number) setAccount({ number: data.number, name: data.name })
+      } catch (e) { /* number just isn't shown */ }
+    })()
+    return () => { cancelled = true }
+  }, [connected])
+
+  // "918987367274" -> "+91 89873 67274"
+  function formatNumber(n) {
+    const m = /^91(\d{5})(\d{5})$/.exec(n || '')
+    return m ? `+91 ${m[1]} ${m[2]}` : `+${n}`
+  }
 
   async function fetchLog() {
     setLogLoading(true)
@@ -171,6 +192,11 @@ export default function AdminWhatsApp() {
         <div className="admin-wa-card" style={{ background: '#eefaf3', border: '1px solid rgba(30,143,90,0.25)', borderRadius: '2px', padding: '28px', textAlign: 'center' }}>
           <div style={{ fontSize: '40px', marginBottom: '10px' }}>✅</div>
           <p style={{ fontWeight: 600, fontSize: '15px', color: '#1e8f5a', margin: '0 0 6px', fontFamily: 'var(--font-body)' }}>WhatsApp Connected</p>
+          {account && (
+            <p style={{ fontSize: '14px', color: 'var(--navy-800)', margin: '0 0 6px', fontFamily: 'var(--font-body)' }}>
+              Number: <strong>{formatNumber(account.number)}</strong>{account.name ? ` (${account.name})` : ''}
+            </p>
+          )}
           <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '0 0 18px', fontFamily: 'var(--font-body)' }}>
             Notifications will be sent from the linked number.
           </p>
