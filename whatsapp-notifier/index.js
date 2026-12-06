@@ -1,7 +1,7 @@
 // index.js
 // WhatsApp auto-notifier using Baileys — for task assigned/rejected style events,
 // with a browser-friendly QR login (shown in the admin panel instead of terminal),
-// PLUS an automatic daily follow-up reminder check (patients due in the next 2 days).
+// PLUS an automatic follow-up reminder (sent once, the day before the follow-up date).
 //
 // FIRST TIME SETUP:
 //   1. npm install
@@ -564,9 +564,11 @@ async function sendConsultationNotice({ group, column, type, msg }) {
 }
 
 // ─── Automatic follow-up reminder check ──────────────────
-// Mirrors the logic that used to be a manual button in the admin panel:
-// finds patients with a follow-up date within the next 2 days that haven't
-// been reminded today yet, and sends them a WhatsApp message automatically.
+// Sends ONE reminder, the day before the follow-up date ("your follow-up is
+// tomorrow"). Runs on every scheduler pass (every 15 min, 9 AM - 8 PM IST),
+// not once a day, so a follow-up for tomorrow that is entered in the
+// afternoon still gets its reminder the same day. Each row is claimed in
+// last_reminder_sent_date before sending, so nobody gets it twice.
 async function checkFollowUpsAndNotify() {
   console.log('Running follow-up reminder check...')
   if (!isReady) {
@@ -577,16 +579,14 @@ async function checkFollowUpsAndNotify() {
 
   // India dates, so "today" never depends on the server's own timezone.
   const todayStr = todayIST()
-  const in2Days = new Date(`${todayStr}T00:00:00Z`)
-  in2Days.setUTCDate(in2Days.getUTCDate() + 2)
-  const in2DaysStr = in2Days.toISOString().split('T')[0]
+  const tomorrow = new Date(`${todayStr}T00:00:00Z`)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  const tomorrowStr = tomorrow.toISOString().split('T')[0]
 
   const { data: rows, error: err1 } = await supabase
     .from('patient_consultations')
     .select('id, follow_up_date, patient_id, last_reminder_sent_date')
-    .not('follow_up_date', 'is', null)
-    .gte('follow_up_date', todayStr)
-    .lte('follow_up_date', in2DaysStr)
+    .eq('follow_up_date', tomorrowStr)
 
   if (err1) {
     console.error('  Error fetching consultations:', err1.message)
@@ -619,19 +619,10 @@ async function checkFollowUpsAndNotify() {
   const groups = groupDueRowsByPhone(due, ptMap)
   for (const group of groups) {
     const patient = group.patient
-    // Remind about the nearest follow-up date of this person's due rows.
-    const followUpDate = group.rows.map(r => r.follow_up_date).sort()[0]
+    const dateStr = new Date(tomorrowStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
 
-    const daysAway = Math.round((new Date(followUpDate) - new Date(todayStr)) / 86400000)
-    const dateStr = new Date(followUpDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: IST })
-
-    let line
-    if (daysAway <= 0) line = `Today is your follow-up date with Dr. Suresh Kumar at Usha Multi Speciality Dental Clinic.`
-    else if (daysAway === 1) line = `This is a reminder that your follow-up with Dr. Suresh Kumar is tomorrow, ${dateStr}.`
-    else line = `This is a reminder that your follow-up with Dr. Suresh Kumar is scheduled on ${dateStr}.`
-
-    const englishMsg = `Hi ${patient.name}, this is Usha Multi Speciality Dental Clinic. ${line} Please let us know if this works for you, or if you'd like to reschedule.`
-    const msg = bilingual(`Namaste ${patient.name}, ye Usha Dental Clinic hai — aapka follow-up ${daysAway <= 0 ? 'aaj hai' : daysAway === 1 ? 'kal hai' : dateStr + ' ko hai'}.`, englishMsg) + WHATSAPP_FOOTER
+    const englishMsg = `Hi ${patient.name}, this is Usha Multi Speciality Dental Clinic. This is a reminder that your follow-up with Dr. Suresh Kumar is tomorrow, ${dateStr}. Please let us know if this works for you, or if you'd like to reschedule.`
+    const msg = bilingual(`Namaste ${patient.name}, ye Usha Dental Clinic hai — aapka follow-up kal hai.`, englishMsg) + WHATSAPP_FOOTER
 
     try {
       const sent = await sendFollowUpReminder({ group, todayStr, msg })
@@ -1128,7 +1119,6 @@ function todayIST() {
 
 const DAILY_JOBS = [
   { name: 'appointment_reminders', run: () => checkAppointmentRemindersAndNotify() },
-  { name: 'follow_up_reminders', run: () => checkFollowUpsAndNotify() },
   { name: 'birthdays', run: () => checkBirthdaysAndNotify() },
   { name: 'festivals', run: () => checkFestivalsAndNotify() },
   { name: 'monthly_promo', run: () => checkMonthlyPromoAndNotify(), onDays: [1, 15] },
@@ -1163,7 +1153,9 @@ async function runDueJobs(trigger = 'timer') {
         await claimNotificationSlot('job', job.name, 'daily_job', todayIST())
       }
     }
-    // These two work per visit (5 hours / 7 days after), not once a day.
+    // These work per visit / per row (each row is claimed before sending), not
+    // once a day, so they can safely run on every pass.
+    summary.follow_up_reminders = await checkFollowUpsAndNotify().catch(err => ({ error: err.message }))
     summary.feedback_requests = await checkFeedbackRequestsAndNotify().catch(err => ({ error: err.message }))
     summary.resolution_followups = await checkResolutionFollowupsAndNotify().catch(err => ({ error: err.message }))
     console.log('Due jobs finished.')
