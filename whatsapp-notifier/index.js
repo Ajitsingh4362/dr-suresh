@@ -41,7 +41,7 @@
 // idle (see README.md, "Render free tier & missed reminders").
 
 const makeWASocket = require('@whiskeysockets/baileys').default
-const { DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
+const { DisconnectReason, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } = require('@whiskeysockets/baileys')
 const QRCode = require('qrcode')
 const express = require('express')
 const cors = require('cors')
@@ -145,27 +145,103 @@ async function releaseNotificationSlot(entityType, entityId, notificationType, d
 }
 
 // WhatsApp refuses old WhatsApp Web versions with "Connection Failure | 405".
-// fetchLatestBaileysVersion() reads a file on GitHub that no longer exists
-// (404), so it silently falls back to the version baked into the library,
-// which WhatsApp stopped accepting (Dec 2026). fetchLatestWaWebVersion()
-// reads the live version straight from web.whatsapp.com, so we use that
-// first. The last good live version is remembered, so a brief failure to
-// reach web.whatsapp.com doesn't drop us back to the stale one.
-let lastLiveVersion = null
-async function getWaWebVersion() {
+// The version baked into Baileys (and fetchLatestBaileysVersion(), whose
+// GitHub file now 404s) is too old since Dec 2026. The live version comes
+// from web.whatsapp.com — but that site often answers Render's shared IPs
+// with 429 (too many requests), so we can't depend on it alone. Order:
+//   1. WA_WEB_VERSION env var, if set (manual override, e.g. 2.3000.1057625226)
+//   2. live version from web.whatsapp.com (asked at most every 5 min,
+//      remembered for 6 hours, and saved to Supabase for later restarts)
+//   3. the newest of: last saved live version / KNOWN_GOOD_WA_VERSION
+// The stale built-in version is never used.
+const KNOWN_GOOD_WA_VERSION = [2, 3000, 1057625226] // live on web.whatsapp.com on 2026-12-06
+const VERSION_CACHE_MS = 6 * 60 * 60 * 1000
+const VERSION_RETRY_MS = 5 * 60 * 1000
+const VERSION_DB_KEY = 'wa-web-version'
+let cachedVersion = null
+let cachedVersionAt = 0
+let lastVersionFetchAt = 0
+
+function versionFromEnv() {
+  const raw = (process.env.WA_WEB_VERSION || '').trim()
+  if (!raw) return null
+  const parts = raw.split('.').map(n => parseInt(n, 10))
+  if (parts.length === 1 && parts[0] > 0) return [2, 3000, parts[0]]
+  if (parts.length === 3 && parts.every(n => n >= 0)) return parts
+  console.warn(`Ignoring WA_WEB_VERSION="${raw}" (expected e.g. 2.3000.1057625226).`)
+  return null
+}
+
+function newerVersion(a, b) {
+  if (!a) return b
+  if (!b) return a
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i] ? a : b
+  return a
+}
+
+async function fetchLiveWaVersion() {
   try {
-    const live = await fetchLatestWaWebVersion({ timeout: 10000 })
-    if (live?.isLatest && Array.isArray(live.version)) {
-      lastLiveVersion = live.version
-      return live.version
-    }
+    const live = await fetchLatestWaWebVersion({
+      timeout: 10000,
+      headers: {
+        // Look like the browser asking for its service worker, not a bot.
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': '*/*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Service-Worker': 'script',
+        'Referer': 'https://web.whatsapp.com/',
+      },
+    })
+    if (live?.isLatest && Array.isArray(live.version)) return live.version
     console.warn('Could not read the live WhatsApp Web version:', live?.error?.message || 'unknown reason')
   } catch (err) {
     console.warn('Could not read the live WhatsApp Web version:', err.message)
   }
-  if (lastLiveVersion) return lastLiveVersion
-  const { version } = await fetchLatestBaileysVersion()
-  return version
+  return null
+}
+
+async function loadSavedWaVersion() {
+  try {
+    const { data } = await supabase.from('whatsapp_auth').select('value').eq('key', VERSION_DB_KEY).maybeSingle()
+    const v = data?.value?.version
+    return Array.isArray(v) && v.length === 3 ? v : null
+  } catch (_) { return null }
+}
+
+async function saveWaVersion(version) {
+  try {
+    await supabase.from('whatsapp_auth').upsert({ key: VERSION_DB_KEY, value: { version }, updated_at: new Date().toISOString() })
+  } catch (_) { /* best effort */ }
+}
+
+async function getWaWebVersion() {
+  const fromEnv = versionFromEnv()
+  if (fromEnv) return fromEnv
+
+  const now = Date.now()
+  if (cachedVersion && now - cachedVersionAt < VERSION_CACHE_MS) return cachedVersion
+
+  if (now - lastVersionFetchAt >= VERSION_RETRY_MS) {
+    lastVersionFetchAt = now
+    const live = await fetchLiveWaVersion()
+    if (live) {
+      cachedVersion = live
+      cachedVersionAt = now
+      saveWaVersion(live)
+      return live
+    }
+  }
+
+  // web.whatsapp.com unreachable right now: use the newest version we know.
+  const saved = await loadSavedWaVersion()
+  return newerVersion(newerVersion(saved, cachedVersion), KNOWN_GOOD_WA_VERSION)
+}
+
+// Reconnect delay: 3s normally; after repeated failures it backs off up to
+// 60s, so a refusing server isn't hammered every 3 seconds all night.
+let consecutiveFailures = 0
+function reconnectDelayMs() {
+  return Math.min(60000, 3000 * Math.pow(2, Math.max(0, consecutiveFailures - 1)))
 }
 
 async function startWhatsApp() {
@@ -224,8 +300,10 @@ async function startWhatsApp() {
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut
       console.log('Disconnect reason:', lastDisconnect?.error?.message || lastDisconnect?.error, '| statusCode:', statusCode)
       if (shouldReconnect) {
-        console.log('Reconnecting...')
-        setTimeout(startWhatsApp, 3000)
+        consecutiveFailures++
+        const delay = reconnectDelayMs()
+        console.log(`Reconnecting in ${Math.round(delay / 1000)}s...`)
+        setTimeout(startWhatsApp, delay)
       } else {
         // Logged out (or bad/stale saved session) — clear it and start fresh
         // so a new QR is generated instead of getting stuck forever.
@@ -234,6 +312,7 @@ async function startWhatsApp() {
         setTimeout(startWhatsApp, 3000)
       }
     } else if (connection === 'open') {
+      consecutiveFailures = 0
       isReady = true
       currentQrDataUrl = null
       console.log('WhatsApp connected and ready.')
