@@ -108,6 +108,12 @@ if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
 // simply fall back to admin-session-only auth (current behaviour).
 const CRON_SECRET = process.env.CRON_SECRET || null
 
+// Festival wishes and the 1st/15th promo send the SAME text to every active
+// patient on one day. That bulk pattern is the main reason WhatsApp bans
+// numbers used through Baileys, so both are OFF unless Render -> Environment
+// has ENABLE_BULK_BROADCASTS=true. (Birthdays stay on: one person a day.)
+const BULK_BROADCASTS_ENABLED = process.env.ENABLE_BULK_BROADCASTS === 'true'
+
 // Prevents the same WhatsApp message going out twice to the same person on
 // the same day — needed now that a check can be triggered both by the
 // internal cron AND by an external backup call on the same day. Returns
@@ -961,6 +967,7 @@ async function checkBirthdaysAndNotify() {
 // Christmas) repeat safely every year.
 
 async function checkFestivalsAndNotify() {
+  if (!BULK_BROADCASTS_ENABLED) return { checked: 0, sent: 0, skipped: 'bulk_broadcasts_disabled' }
   console.log('Running festival check...')
   if (!isReady) {
     console.log('  Skipped — WhatsApp not connected.')
@@ -1039,6 +1046,7 @@ async function checkFestivalsAndNotify() {
 // Message text lives in the `monthly_promo` table (see sql/monthly_promo.sql)
 // so the offer/tip can be updated from Supabase without a code change.
 async function checkMonthlyPromoAndNotify() {
+  if (!BULK_BROADCASTS_ENABLED) return { checked: 0, sent: 0, skipped: 'bulk_broadcasts_disabled' }
   console.log('Running monthly promo check...')
   if (!isReady) {
     console.log('  Skipped — WhatsApp not connected.')
