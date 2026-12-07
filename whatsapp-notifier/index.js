@@ -372,18 +372,23 @@ async function startWhatsApp() {
   })
 
   // Build up a contacts cache as WhatsApp syncs them to us
+  // Baileys 7: a contact's id may be its LID ("...@lid"); the phone-number
+  // JID is then in c.phoneNumber. We key the cache by the phone-number JID.
+  const contactPnJid = (c) => {
+    if (c.id && c.id.endsWith('@s.whatsapp.net')) return c.id
+    if (c.phoneNumber && String(c.phoneNumber).endsWith('@s.whatsapp.net')) return c.phoneNumber
+    return null
+  }
   sock.ev.on('contacts.upsert', (contacts) => {
     for (const c of contacts) {
-      if (c.id && c.id.endsWith('@s.whatsapp.net')) {
-        contactsCache[c.id] = { id: c.id, name: c.name || c.notify || null, notify: c.notify || null }
-      }
+      const id = contactPnJid(c)
+      if (id) contactsCache[id] = { id, name: c.name || c.notify || null, notify: c.notify || null }
     }
   })
   sock.ev.on('contacts.update', (updates) => {
     for (const c of updates) {
-      if (c.id && c.id.endsWith('@s.whatsapp.net')) {
-        contactsCache[c.id] = { ...(contactsCache[c.id] || {}), id: c.id, name: c.name || c.notify || contactsCache[c.id]?.name || null }
-      }
+      const id = contactPnJid(c)
+      if (id) contactsCache[id] = { ...(contactsCache[id] || {}), id, name: c.name || c.notify || contactsCache[id]?.name || null }
     }
   })
 }
@@ -589,12 +594,12 @@ async function resolveJid(number) {
   if (!match || !match.exists) {
     throw new Error(`${number} does not appear to be a valid WhatsApp number`)
   }
-  // Known Baileys bug (WhiskeySockets/Baileys #1950, #1539, #43830 and others):
-  // sending to the @lid-form JID that onWhatsApp() often returns can silently
-  // fail to deliver — sendMessage resolves fine, no error, but the message
-  // never arrives. Sending to the plain phone-number JID is what's actually
-  // reliable, so we only use onWhatsApp() here to confirm the number exists,
-  // and always send to the classic "<number>@s.whatsapp.net" form.
+  // We send to the phone-number JID. Since Baileys 7, the library itself
+  // looks up the patient's LID and keeps ONE encryption session per person
+  // (phone number <-> LID). Baileys 6.7 had no such mapping: WhatsApp now
+  // routes many chats by LID, the patient's phone and our session disagreed
+  // about the keys, and the patient saw "Waiting for this message. This may
+  // take a while." (WhiskeySockets/Baileys #1701, #1767).
   return `${number}@s.whatsapp.net`
 }
 
