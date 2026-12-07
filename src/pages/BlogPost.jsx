@@ -2,15 +2,20 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import SEO, { articleSchema, breadcrumbSchema } from '../components/SEO'
+import { getSsrData } from '../lib/ssrData'
 
 export default function BlogPost() {
   const ref = useRef(null)
   const { slug } = useParams()
-  const [post, setPost] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // A prerendered post page already carries the post (see src/lib/ssrData.js)
+  const prerendered = getSsrData('blogPost')
+  const initial = prerendered && prerendered.slug === slug ? prerendered : null
+  const [post, setPost] = useState(initial)
+  const [loading, setLoading] = useState(!initial)
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
+    if (post && post.slug === slug) return // already have it (prerendered)
     if (ref.current) ref.current.classList.add('page-enter')
     supabase.from('blog_posts').select('*').eq('slug', slug).eq('published', true).single()
       .then(({ data }) => {
@@ -20,7 +25,7 @@ export default function BlogPost() {
       })
   }, [slug])
 
-  const fmt = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+  const fmt = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
   if (loading) return <div className="blog-post-loading">Loading...</div>
   if (notFound) return (

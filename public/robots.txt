@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /patient-dashboard
+Disallow: /spa.html
 
 Sitemap: https://www.ushadental.com/sitemap.xml

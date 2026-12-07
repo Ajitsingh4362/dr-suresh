@@ -1,6 +1,17 @@
 import React, { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import SEO, { breadcrumbSchema, servicesSchema } from '../components/SEO'
+import { SERVICES } from '../data/services'
+
+// Card id -> its full treatment page
+const PAGE_FOR = {
+  'root-canal-treatment': '/root-canal-treatment-sitamarhi',
+  'cosmetic-dentistry': '/cosmetic-dentistry-sitamarhi',
+  'dental-implants': '/dental-implants-sitamarhi',
+  'orthodontics': '/braces-orthodontics-sitamarhi',
+  'pediatric-dentistry': '/pediatric-dentist-sitamarhi',
+  'emergency-dental-care': '/emergency-dentist-sitamarhi',
+}
 
 const SPECS = [
   {
@@ -168,6 +179,11 @@ export default function Specializations() {
                     </li>
                   ))}
                 </ul>
+                {PAGE_FOR[s.id] && (
+                  <Link to={PAGE_FOR[s.id]} style={{ display: 'inline-block', marginTop: '20px', fontSize: '12px', color: 'var(--gold-deep)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', textDecoration: 'none' }}>
+                    {s.title.replace(/ \(.*\)$/, '')} in Sitamarhi — read more →
+                  </Link>
+                )}
               </div>
             ))}
           </div>
@@ -193,8 +209,23 @@ export default function Specializations() {
                     </li>
                   ))}
                 </ul>
+                {PAGE_FOR[s.id] && (
+                  <Link to={PAGE_FOR[s.id]} style={{ display: 'inline-block', marginTop: '20px', fontSize: '12px', color: 'var(--gold-deep)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', textDecoration: 'none' }}>
+                    {s.title.replace(/ \(.*\)$/, '')} in Sitamarhi — read more →
+                  </Link>
+                )}
               </div>
             ))}
+          </div>
+
+          {/* Links to every treatment page */}
+          <div style={{ marginTop: '48px', textAlign: 'center' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--navy-800)', fontWeight: 600, marginBottom: '14px' }}>Detailed treatment guides</h2>
+            <p style={{ fontSize: '14px', lineHeight: '2.1' }}>
+              {SERVICES.map((sv, i) => (
+                <span key={sv.slug}>{i > 0 && ' · '}<Link to={`/${sv.slug}`} style={{ color: 'var(--gold-deep)' }}>{sv.name}</Link></span>
+              ))}
+            </p>
           </div>
         </div>
       </section>

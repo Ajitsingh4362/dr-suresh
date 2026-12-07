@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async'
+import { NAP } from '../data/clinic'
 
-const SITE_URL = 'https://www.ushadental.com'
+export const SITE_URL = 'https://www.ushadental.com'
 const SITE_NAME = 'Usha Multi Speciality Dental Clinic'
 // Shorter brand tag used only in <title> tags — Google truncates titles past
 // ~60 characters, so the full name (used everywhere else: OG tags, schema,
@@ -10,18 +11,18 @@ const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`
 
 // Clinic identity — reused across every page's LocalBusiness/Dentist schema
 export const CLINIC = {
-  name: 'Usha Multi Speciality Dental Clinic',
-  legalName: 'Usha Multi Speciality Dental Clinic',
-  telephone: '+91-89873-67274',
-  streetAddress: 'Near Bhawdepur Chowk, Shiv Mandir, Mata Vaishno Mandir Road, Bhavdepur',
-  addressLocality: 'Sitamarhi',
-  addressRegion: 'Bihar',
-  postalCode: '843302',
-  addressCountry: 'IN',
+  name: NAP.name,
+  legalName: NAP.name,
+  telephone: NAP.phoneE164,
+  streetAddress: NAP.street,
+  addressLocality: NAP.locality,
+  addressRegion: NAP.region,
+  postalCode: NAP.postalCode,
+  addressCountry: NAP.country,
   url: SITE_URL,
   image: DEFAULT_IMAGE,
   priceRange: '₹₹',
-  sameAs: [],
+  sameAs: NAP.sameAs,
 }
 
 /**
@@ -33,8 +34,8 @@ export const CLINIC = {
  */
 export default function SEO({ title, description, path = '/', keywords, image, jsonLd, noindex = false, type = 'website' }) {
   const fullTitle = title ? `${title} | ${SITE_NAME_SHORT}` : `Best Dentist in Sitamarhi | ${SITE_NAME_SHORT}`
-  const canonical = `${SITE_URL}${path === '/' ? '' : path}`
-  const desc = description || 'Usha Multi Speciality Dental Clinic — the leading dental clinic in Sitamarhi, Bihar. Root canal, dental implants, braces, cosmetic & pediatric dentistry by Dr. Suresh Kumar & Dr. Preeti Rajguru.'
+  const canonical = `${SITE_URL}${path}`
+  const desc = description || 'Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi, Bihar. Root canal, dental implants, braces, cosmetic & pediatric dentistry by Dr. Suresh Kumar & Dr. Preeti Rajguru.'
   const img = image || DEFAULT_IMAGE
   const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 
@@ -43,7 +44,8 @@ export default function SEO({ title, description, path = '/', keywords, image, j
       <title>{fullTitle}</title>
       <meta name="description" content={desc} />
       {keywords && <meta name="keywords" content={keywords} />}
-      <link rel="canonical" href={canonical} />
+      {/* No canonical on noindex pages (404, login) */}
+      {!noindex && <link rel="canonical" href={canonical} />}
       {noindex
         ? <meta name="robots" content="noindex, nofollow" />
         : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
@@ -106,12 +108,13 @@ export function dentistSchema() {
       postalCode: CLINIC.postalCode,
       addressCountry: CLINIC.addressCountry,
     },
-    areaServed: ['Sitamarhi', 'Bhavdepur', 'Dumra', 'Riga', 'Pupri', 'Bairgania', 'Bihar'],
+    ...(NAP.latitude != null && NAP.longitude != null
+      ? { geo: { '@type': 'GeoCoordinates', latitude: NAP.latitude, longitude: NAP.longitude } }
+      : {}),
+    email: NAP.email,
+    areaServed: ['Sitamarhi', 'Bhavdepur', 'Dumra', 'Riga', 'Pupri', 'Bairgania', 'Sitamarhi district, Bihar'].map(name => ({ '@type': 'Place', name })),
     medicalSpecialty: ['Dentistry', 'Orthodontics', 'Oral Surgery', 'Pediatric Dentistry', 'Cosmetic Dentistry'],
-    physician: [
-      { '@type': 'Physician', name: 'Dr. Suresh Kumar', medicalSpecialty: 'Dentistry' },
-      { '@type': 'Physician', name: 'Dr. Preeti Rajguru', medicalSpecialty: 'Dentistry' },
-    ],
+    employee: DOCTORS.map(d => ({ '@id': d['@id'] })),
     ...(CLINIC.sameAs.length ? { sameAs: CLINIC.sameAs } : {}),
   }
 }
@@ -138,6 +141,7 @@ export function servicesSchema(specs) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Dentist',
+    '@id': `${SITE_URL}/#dentist`,
     name: CLINIC.name,
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
@@ -197,4 +201,36 @@ export function articleSchema(post) {
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/blog/${post.slug}` },
   }
+}
+
+// The clinic's dentists. Only confirmed facts: name, title, degree shown on
+// the About page. TODO(client): registration numbers / years of experience /
+// specialisations if the doctors want them listed.
+export const DOCTORS = [
+  {
+    '@type': ['Person', 'Physician'],
+    '@id': `${SITE_URL}/about#dr-suresh-kumar`,
+    name: 'Dr. Suresh Kumar',
+    jobTitle: 'Dentist',
+    honorificSuffix: 'BDS',
+    alumniOf: [
+      { '@type': 'CollegeOrUniversity', name: 'Government Dental College and Hospital, Mumbai' },
+      { '@type': 'CollegeOrUniversity', name: 'Maulana Azad Institute of Dental Sciences, New Delhi' },
+    ],
+    image: `${SITE_URL}/dr-suresh-kumar.jpg`,
+    worksFor: { '@id': `${SITE_URL}/#dentist` },
+  },
+  {
+    '@type': ['Person', 'Physician'],
+    '@id': `${SITE_URL}/about#dr-preeti-rajguru`,
+    name: 'Dr. Preeti Rajguru',
+    jobTitle: 'Dentist',
+    honorificSuffix: 'MDS',
+    image: `${SITE_URL}/dr-preeti-rajguru.jpg`,
+    worksFor: { '@id': `${SITE_URL}/#dentist` },
+  },
+]
+
+export function doctorsSchema() {
+  return DOCTORS.map(d => ({ '@context': 'https://schema.org', ...d }))
 }

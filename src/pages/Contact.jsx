@@ -3,6 +3,7 @@ import emailjs from '@emailjs/browser'
 import { supabase } from '../lib/supabase'
 import SEO, { dentistSchema, breadcrumbSchema } from '../components/SEO'
 import { trackEvent } from '../lib/analytics'
+import { NAP } from '../data/clinic'
 
 const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID'
 const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID'
@@ -194,8 +195,8 @@ export default function Contact() {
   return (
     <div ref={ref} style={{ overflowX: 'hidden' }}>
       <SEO
-        title="Contact Us — Book Appointment in Sitamarhi"
-        description="Visit or call Usha Multi Speciality Dental Clinic, Bhawdepur Chowk, Sitamarhi. Call/WhatsApp +91 89873 67274 or book online with Sitamarhi's trusted dentist."
+        title="Contact & Book Appointment, Sitamarhi"
+        description="Usha Multi Speciality Dental Clinic, near Bhawdepur Chowk, Sitamarhi 843302. Call/WhatsApp +91 89873 67274, see OPD timings and map, or book online."
         path="/contact"
         keywords="dentist near me Sitamarhi, dental clinic Bhavdepur, book dentist appointment Sitamarhi, Usha Dental Clinic address, Usha Dental Clinic phone number"
         jsonLd={[
@@ -237,9 +238,9 @@ export default function Contact() {
               </h2>
 
               {[
-                { icon: '📍', title: 'Clinic Address', desc: 'Near Bhawdepur Chowk, Shiv Mandir,\nMata Vaishno Mandir Road, Bhavdepur,\nSitamarhi – 843302, Bihar' },
-                { icon: '📞', title: 'Phone & WhatsApp', desc: '+91 89873 67274' },
-                { icon: '✉️', title: 'Email', desc: 'ushadentalclinic@gmail.com' },
+                { icon: '📍', title: 'Clinic Address', desc: NAP.addressOneLine },
+                { icon: '📞', title: 'Phone & WhatsApp', desc: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
+                { icon: '✉️', title: 'Email', desc: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
               ].map((item, i) => (
                 <div key={i} style={{ display: 'flex', gap: '16px', padding: '20px 0', borderBottom: '1px solid rgba(15,39,68,0.08)', alignItems: 'flex-start' }}>
                   <div style={{ width: '44px', height: '44px', background: 'var(--gold-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0, borderRadius: '2px' }}>{item.icon}</div>
@@ -454,7 +455,7 @@ export default function Contact() {
           </div>
         </div>
       </section>
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         /* Autofill detection trick: Chrome & Safari both apply
            :-webkit-autofill the instant a field is autofilled by the
            browser, the phone's keyboard, or a password/contact manager.
@@ -469,7 +470,7 @@ export default function Contact() {
           animation-name: onAutoFillStart;
           animation-duration: 0.01s;
         }
-      `}</style>
+      ` }} />
     </div>
   )
 }

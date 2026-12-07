@@ -39,7 +39,11 @@ export default function Navbar() {
   }, [location])
 
   // Patient dashboard: shows "My Dashboard" once logged in, else "Patient Login"
-  const portalLink = getPortalSession()?.token
+  // (Read after mount: the prerendered HTML can't know who is logged in, so
+  // it always starts as "Patient Login" and switches right after loading.)
+  const [loggedIn, setLoggedIn] = useState(false)
+  useEffect(() => { setLoggedIn(!!getPortalSession()?.token) }, [location])
+  const portalLink = loggedIn
     ? { to: '/patient-dashboard', label: 'My Dashboard' }
     : { to: '/patient-login', label: 'Patient Login' }
 

@@ -8,6 +8,7 @@ import GalleryPreview from '../components/GalleryPreview'
 import ConsultationPopup from '../components/ConsultationPopup'
 import TestimonialsSection from '../components/TestimonialsSection'
 import SEO, { dentistSchema, websiteSchema } from '../components/SEO'
+import { SERVICES } from '../data/services'
 
 const HOME_KEYWORDS = 'dentist in Sitamarhi, best dentist in Sitamarhi, dental clinic in Sitamarhi, dental clinic Sitamarhi, root canal treatment in Sitamarhi, dental implants in Sitamarhi, braces in Sitamarhi, orthodontist in Sitamarhi, cosmetic dentist in Sitamarhi, pediatric dentist Sitamarhi, child dentist Sitamarhi, tooth extraction Sitamarhi, smile makeover Sitamarhi, teeth whitening Sitamarhi, dental clinic Bhavdepur, Dr Suresh Kumar dentist, Dr Preeti Rajguru dentist, Usha Dental Clinic Sitamarhi, emergency dentist Sitamarhi'
 
@@ -230,7 +231,7 @@ export default function Home() {
     <>
       <SEO
         title="Best Dentist in Sitamarhi, Bihar"
-        description="Usha Multi Speciality Dental Clinic — Sitamarhi's top-rated dentist for root canal, implants, braces, cosmetic & pediatric dentistry. Book today."
+        description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS)."
         path="/"
         keywords={HOME_KEYWORDS}
         jsonLd={[dentistSchema(), websiteSchema()]}
@@ -536,8 +537,8 @@ export default function Home() {
             padding: '4px 4px 16px', maxWidth: '640px', margin: '0 auto',
           }}>
             {[
-              { photo: '/dr-suresh-kumar.jpg', name: 'Dr. Suresh Kumar', qual: ['BDS(GDC&Hosp,Mumbai)', 'Post GCOI-(Maulana Azad D S New Delhi)'] },
-              { photo: '/dr-preeti-rajguru.jpg', name: 'Dr. Preeti Rajguru', qual: ['MDS'] },
+              { photo: '/dr-suresh-kumar.webp', name: 'Dr. Suresh Kumar', qual: ['BDS(GDC&Hosp,Mumbai)', 'Post GCOI-(Maulana Azad D S New Delhi)'] },
+              { photo: '/dr-preeti-rajguru.webp', name: 'Dr. Preeti Rajguru', qual: ['MDS'] },
             ].map((d, i) => (
               <div key={i} style={{
                 flex: '0 0 260px', scrollSnapAlign: 'center', textAlign: 'center',
@@ -545,7 +546,7 @@ export default function Home() {
                 border: '1px solid rgba(199,166,106,0.2)',
               }}>
                 <div style={{ width: '150px', height: '150px', borderRadius: '50%', margin: '0 auto 16px', overflow: 'hidden', border: '3px solid var(--gold)' }}>
-                  <img src={d.photo} alt={d.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={d.photo} alt={`${d.name}, dentist at Usha Multi Speciality Dental Clinic, Sitamarhi`} loading="lazy" decoding="async" width="150" height="150" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: 'var(--navy-800)', fontWeight: 600 }}>{d.name}</div>
                 <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', lineHeight: '1.6' }}>
@@ -619,6 +620,11 @@ export default function Home() {
             <Link to="/specializations"><button className="btn-outline-dark">Explore All Specializations</button></Link>
             <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
           </div>
+          <p style={{ textAlign: 'center', marginTop: '28px', fontSize: '13px', lineHeight: '2.1', color: 'var(--text-muted)' }}>
+            {SERVICES.map((sv, i) => (
+              <span key={sv.slug}>{i > 0 && ' · '}<Link to={`/${sv.slug}`} style={{ color: 'var(--gold-deep)' }}>{sv.name} in Sitamarhi</Link></span>
+            ))}
+          </p>
         </div>
       </section>
 

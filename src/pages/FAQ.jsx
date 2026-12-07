@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import SEO, { faqSchema, breadcrumbSchema } from '../components/SEO'
+import { getSsrData } from '../lib/ssrData'
 
 const CAT_COLORS = {
   General: '#1e6f6a', Treatments: '#4a3d8f', Appointments: '#b9914f',
@@ -80,10 +81,12 @@ function FAQItem({ faq, index }) {
 }
 
 export default function FAQPage() {
-  const [faqs, setFaqs] = useState([])
-  const [loading, setLoading] = useState(true)
+  // Prerendered page: the FAQs from the build are already in the HTML
+  const initialFaqs = getSsrData('faqs') || null
+  const [faqs, setFaqs] = useState(initialFaqs || [])
+  const [loading, setLoading] = useState(!initialFaqs)
   const [activeCategory, setActiveCategory] = useState('All')
-  const [categories, setCategories] = useState([])
+  const [categories, setCategories] = useState(initialFaqs ? ['All', ...new Set(initialFaqs.map(f => f.category))] : [])
 
   useEffect(() => {
     supabase.from('faqs').select('*').eq('visible', true).order('sort_order').order('created_at')
@@ -102,7 +105,7 @@ export default function FAQPage() {
     <div style={{ overflowX: 'hidden' }}>
       <SEO
         title="FAQs — Dentist in Sitamarhi"
-        description="Common questions about root canal treatment, dental implants, braces, appointments, and emergency dental care at Usha Multi Speciality Dental Clinic, Sitamarhi."
+        description="Answers about root canal, implants, braces, children's dental care, appointments and emergencies at Usha Multi Speciality Dental Clinic, Sitamarhi."
         path="/faq"
         keywords="dentist Sitamarhi FAQ, root canal painful, dental implant cost Sitamarhi, dental clinic timings Sitamarhi, emergency dentist Sitamarhi"
         jsonLd={[

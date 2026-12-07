@@ -8,13 +8,19 @@ import { installClickTracking } from './lib/analytics'
 
 // Call / WhatsApp click events for Google Ads (one document-wide listener).
 installClickTracking()
-ReactDOM.createRoot(document.getElementById('root')).render(
+const app = (
   <React.StrictMode>
     <HelmetProvider>
       <App />
     </HelmetProvider>
   </React.StrictMode>
 )
+const rootEl = document.getElementById('root')
+// Public pages arrive prerendered (scripts/seo-postbuild.mjs): attach React to
+// that HTML instead of throwing it away. Pages without prerendered HTML
+// (admin, patient dashboard, new blog posts) render from scratch as before.
+if (rootEl.firstElementChild) ReactDOM.hydrateRoot(rootEl, app)
+else ReactDOM.createRoot(rootEl).render(app)
 
 // PWA: service worker register karo taaki "Add to Home Screen" / app install
 // kaam kare, khaas kar Admin panel ko mobile pe app jaisa use karne ke liye.

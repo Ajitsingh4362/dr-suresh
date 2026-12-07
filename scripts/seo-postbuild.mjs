@@ -22,6 +22,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 
 const ROOT = process.cwd()
 const DIST = path.join(ROOT, 'dist')
@@ -46,7 +47,7 @@ const PAGES = [
   { url: '/terms-conditions', file: 'src/pages/TermsConditions.jsx' },
   { url: '/refund-policy', file: 'src/pages/RefundPolicy.jsx' },
   { url: '/patient-login', file: 'src/pages/PatientLogin.jsx', sitemap: false },
-  { url: '/patient-dashboard', file: 'src/pages/PatientDashboard.jsx', sitemap: false },
+  { url: '/patient-dashboard', file: 'src/pages/PatientDashboard.jsx', sitemap: false, prerender: false },
 ]
 
 const log = (...a) => console.log('[seo]', ...a)
@@ -168,6 +169,25 @@ async function fetchBlogPosts() {
   }
 }
 
+// Any public table read with the anon key (same rules as the website itself)
+async function fetchRows(query) {
+  const cfg = supabaseConfig()
+  if (!cfg) return null
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 10000)
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/${query}`, { headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` }, signal: ctrl.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const rows = await res.json()
+    return Array.isArray(rows) ? rows : null
+  } catch (e) {
+    log(`could not fetch ${query.split('?')[0]} (${e.message})`)
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // Blog URLs already listed in public/sitemap.xml, used if Supabase is unreachable
 function existingBlogUrls() {
   try {
@@ -188,6 +208,66 @@ function toDate(v) {
   return d && !isNaN(d) ? d.toISOString().slice(0, 10) : null
 }
 
+// ---- Prerendering (real page HTML, not just meta tags) --------------------
+// `npm run build` also makes a server build of src/entry-server.jsx into
+// dist-ssr/. Each page is rendered with it and the HTML goes inside
+// <div id="root">, so search engines and visitors without JavaScript get the
+// full content. The browser then "hydrates" that HTML (src/main.jsx).
+const SSR_ENTRY = path.join(ROOT, 'dist-ssr', 'entry-server.js')
+let ssr = null
+
+async function loadSsr() {
+  if (!fs.existsSync(SSR_ENTRY)) { log('dist-ssr/entry-server.js not found — pages get meta tags only'); return }
+  try {
+    ssr = await import(pathToFileURL(SSR_ENTRY).href)
+  } catch (e) {
+    log('could not load the server build — pages get meta tags only:', e.message)
+  }
+}
+
+const SEO_BLOCK = /[ \t]*<!-- SEO:START[\s\S]*?<!-- SEO:END -->/
+const NOSCRIPT = /[ \t]*<!-- Only kept on pages that are not prerendered[\s\S]*?-->\s*<noscript>\s*<h1>[\s\S]*?<\/noscript>\s*/
+// Without JavaScript the scroll-in animations (.reveal) never run, so show everything
+const NOSCRIPT_STYLE = '<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>'
+
+function jsonForScript(obj) {
+  return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+}
+
+function outPath(url) {
+  if (url === '/404') return path.join(DIST, '404.html')
+  return url === '/' ? path.join(DIST, 'index.html') : path.join(DIST, url.replace(/^\//, ''), 'index.html')
+}
+
+// Returns true if the page was prerendered, false if it fell back to tags only.
+async function prerenderPage(template, url, fallbackMeta, data) {
+  if (ssr) {
+    try {
+      globalThis.__USHA_DATA__ = data || undefined
+      const { html, head, errors } = await ssr.render(url === '/404' ? '/__page-not-found__' : url)
+      if (errors.length) throw new Error(errors.map(e => e?.message || String(e)).join('; '))
+      if (!html || !head) throw new Error('empty render')
+      let page = template
+        .replace(SEO_BLOCK, `    <!-- SEO:START (prerendered by scripts/seo-postbuild.mjs) -->\n    ${head}\n    <!-- SEO:END -->`)
+        .replace(NOSCRIPT, '')
+        .replace('</head>', `    ${NOSCRIPT_STYLE}
+  </head>`)
+        .replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+      if (data) page = page.replace('</body>', `  <script id="usha-data" type="application/json">${jsonForScript(data)}</script>\n  </body>`)
+      const out = outPath(url)
+      fs.mkdirSync(path.dirname(out), { recursive: true })
+      fs.writeFileSync(out, page)
+      return true
+    } catch (e) {
+      log(`prerender failed for ${url} (${e.message}) — meta tags only`)
+    } finally {
+      globalThis.__USHA_DATA__ = undefined
+    }
+  }
+  if (fallbackMeta) writePage(template, url, fallbackMeta)
+  return false
+}
+
 // ---- Main ----------------------------------------------------------------
 async function main() {
   const templatePath = path.join(DIST, 'index.html')
@@ -195,33 +275,61 @@ async function main() {
   const template = fs.readFileSync(templatePath, 'utf8')
   const today = new Date().toISOString().slice(0, 10)
   const sitemap = []
+  let rendered = 0
 
-  for (const page of PAGES) {
-    let meta
-    try { meta = readSeoProps(page.file) } catch (e) { meta = null }
+  // Plain client-rendered page for routes that are not prerendered (admin,
+  // patient dashboard, blog posts published after this build). No canonical:
+  // the app sets the right tags once it loads. vercel.json points them here.
+  fs.writeFileSync(path.join(DIST, 'spa.html'), template.replace(SEO_BLOCK,
+    '    <!-- SEO:START -->\n    <title>Usha Multi Speciality Dental Clinic, Sitamarhi</title>\n    <!-- SEO:END -->'))
+
+  await loadSsr()
+
+  // Treatment pages (src/data/services.js)
+  const { SERVICES } = await import(pathToFileURL(path.join(ROOT, 'src/data/services.js')).href)
+  const pages = [
+    ...PAGES,
+    ...SERVICES.map(s => ({ url: `/${s.slug}`, file: 'src/data/services.js', priority: '0.9', changefreq: 'monthly', meta: { title: s.title, description: s.description } })),
+  ]
+
+  // Data some pages load from Supabase, put into their prerendered HTML
+  const faqs = await fetchRows('faqs?select=*&visible=eq.true&order=sort_order.asc,created_at.asc')
+  const pageData = { '/faq': faqs && faqs.length ? { faqs } : null }
+
+  for (const page of pages) {
+    let meta = page.meta || null
+    if (!meta) { try { meta = readSeoProps(page.file) } catch (e) { meta = null } }
     if (!meta || !meta.title) { log(`no <SEO> props found in ${page.file}, skipped`); continue }
-    writePage(template, page.url, meta)
+    if (page.prerender === false) writePage(template, page.url, meta)
+    else if (await prerenderPage(template, page.url, meta, pageData[page.url] || undefined)) rendered++
     if (!meta.noindex && page.sitemap !== false) {
       sitemap.push({ loc: page.url, lastmod: gitDate(page.file), changefreq: page.changefreq || 'monthly', priority: page.priority || '0.5' })
     }
   }
 
+  // 404 page — Vercel serves dist/404.html with a real 404 status
+  if (await prerenderPage(template, '/404', null)) rendered++
+  else fs.writeFileSync(path.join(DIST, '404.html'), fs.readFileSync(path.join(DIST, 'spa.html'), 'utf8'))
+
   const posts = await fetchBlogPosts()
   if (posts) {
     for (const p of posts) {
-      writePage(template, `/blog/${p.slug}`, {
+      const url = `/blog/${p.slug}`
+      const meta = {
         title: p.title,
         description: p.excerpt || plainText(p.content) || `${p.title} — Usha Multi Speciality Dental Clinic, Sitamarhi.`,
         keywords: `${p.title}, dentist Sitamarhi, dental clinic Sitamarhi${p.category ? ', ' + p.category : ''}`,
         image: p.cover_image || undefined,
         type: 'article',
-      })
-      sitemap.push({ loc: `/blog/${p.slug}`, lastmod: toDate(p.updated_at || p.published_at), changefreq: 'monthly', priority: '0.7' })
+      }
+      if (await prerenderPage(template, url, meta, { blogPost: p })) rendered++
+      sitemap.push({ loc: url, lastmod: toDate(p.updated_at || p.published_at), changefreq: 'monthly', priority: '0.7' })
     }
     log(`blog posts: ${posts.length}`)
   } else {
     for (const loc of existingBlogUrls()) sitemap.push({ loc, lastmod: null, changefreq: 'monthly', priority: '0.7' })
   }
+  log(`prerendered ${rendered} pages with full HTML`)
 
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -241,7 +349,14 @@ async function main() {
   log(`pages written, sitemap.xml has ${sitemap.length} URLs`)
 }
 
-main().catch(e => {
-  // Never fail the deploy because of SEO extras
-  log('skipped:', e.message)
-})
+main()
+  .catch(e => {
+    // Never fail the deploy because of SEO extras
+    log('skipped:', e.message)
+  })
+  .finally(() => {
+    // The server build is only needed during the build
+    try { fs.rmSync(path.join(ROOT, 'dist-ssr'), { recursive: true, force: true }) } catch (_) {}
+    // supabase-js etc. can keep timers alive in the server bundle
+    setTimeout(() => process.exit(0), 50)
+  })

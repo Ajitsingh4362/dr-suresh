@@ -53,10 +53,15 @@
     <meta name="apple-mobile-web-app-title" content="Usha Admin" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <!-- Fonts load without blocking the first paint (text shows at once in a
+         fallback font, then swaps) — better LCP on slow mobile networks. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   </head>
   <body>
     <div id="root"></div>
+    <!-- Only kept on pages that are not prerendered (the build removes it
+         from every page whose real content is already in #root). -->
     <noscript>
       <h1>Usha Multi Speciality Dental Clinic — Dentist in Sitamarhi, Bihar</h1>
       <p>Root canal, dental implants, braces, cosmetic and pediatric dentistry by Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS). Near Bhawdepur Chowk, Shiv Mandir, Mata Vaishno Mandir Road, Bhavdepur, Sitamarhi, Bihar 843302. Call or WhatsApp +91 89873 67274.</p>

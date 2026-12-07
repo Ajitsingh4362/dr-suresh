@@ -24,6 +24,9 @@ const RefundPolicy = lazyWithRetry(() => import('./pages/RefundPolicy'))
 const Admin = lazyWithRetry(() => import('./pages/Admin'))
 const PatientLogin = lazyWithRetry(() => import('./pages/PatientLogin'))
 const PatientDashboard = lazyWithRetry(() => import('./pages/PatientDashboard'))
+const ServicePage = lazyWithRetry(() => import('./pages/ServicePage'))
+const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
+import { SERVICES } from './data/services'
 
 // Shown for a moment while a page's code downloads. Keeps some height so
 // the footer doesn't jump up under the navbar.
@@ -37,7 +40,7 @@ function PageLoader() {
   )
 }
 
-function Layout() {
+export function Layout() {
   const loc = useLocation()
   const isAdmin = loc.pathname.startsWith('/admin')
   // Patient dashboard is a standalone app screen: no website header, footer or floating buttons
@@ -63,6 +66,10 @@ function Layout() {
         <Route path="/patient-login" element={<PatientLogin />} />
         <Route path="/patient-dashboard" element={<PatientDashboard />} />
         <Route path="/admin/*" element={<Admin />} />
+        {SERVICES.map(s => (
+          <Route key={s.slug} path={`/${s.slug}`} element={<ServicePage slug={s.slug} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
       {!isAdmin && !isDashboard && <Footer />}

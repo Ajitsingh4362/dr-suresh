@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import SEO, { breadcrumbSchema } from '../components/SEO'
+import SEO, { breadcrumbSchema, doctorsSchema } from '../components/SEO'
 
 const QUALS = [
   { icon: '🎓', year: 'Foundation', title: 'BDS — Bachelor of Dental Surgery', sub: 'Core clinical training in dental medicine and surgery' },
@@ -18,13 +18,16 @@ export default function About() {
     <div ref={ref} style={{ overflowX: 'hidden' }}>
       <SEO
         title="Dr. Suresh Kumar — Dentist in Sitamarhi"
-        description="Meet Dr. Suresh Kumar & Dr. Preeti Rajguru — Usha Multi Speciality Dental Clinic's trusted dentists in Sitamarhi for root canal, implants & orthodontics."
+        description="Meet Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS), the dentists at Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi. Qualifications and care."
         path="/about"
         keywords="about Usha Dental Clinic, Dr Suresh Kumar dentist Sitamarhi, Dr Preeti Rajguru dentist Sitamarhi, best dental team Sitamarhi, MDS dentist Bihar"
-        jsonLd={breadcrumbSchema([
-          { name: 'Home', path: '/' },
-          { name: 'About', path: '/about' },
-        ])}
+        jsonLd={[
+          breadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'About', path: '/about' },
+          ]),
+          ...doctorsSchema(),
+        ]}
       />
       {/* Hero */}
       <section style={{ background: 'linear-gradient(160deg, var(--maroon-dark) 0%, var(--navy-800) 55%, var(--navy-900) 100%)', padding: '168px 0 90px', position: 'relative', overflow: 'hidden' }}>
@@ -54,14 +57,14 @@ export default function About() {
 
               <div style={{ position: 'absolute', top: 0, left: '4%', width: '60%', zIndex: 2 }}>
                 <div style={{ borderRadius: '10px', overflow: 'hidden', border: '4px solid var(--white)', boxShadow: '0 24px 44px -14px rgba(0,0,0,0.45)' }}>
-                  <img src="/dr-suresh-kumar.jpg" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '340px', objectFit: 'cover', display: 'block' }} />
+                  <img src="/dr-suresh-kumar.webp" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '340px', objectFit: 'cover', display: 'block' }} />
                 </div>
                 <div style={{ marginTop: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '13px', color: 'var(--white)', fontWeight: 600 }}>Dr. Suresh Kumar</div>
               </div>
 
               <div style={{ position: 'absolute', bottom: 0, right: '0%', width: '54%', zIndex: 3 }}>
                 <div style={{ borderRadius: '10px', overflow: 'hidden', border: '4px solid var(--white)', boxShadow: '0 24px 44px -14px rgba(0,0,0,0.45)' }}>
-                  <img src="/dr-preeti-rajguru.jpg" alt="Dr. Preeti Rajguru" style={{ width: '100%', height: '300px', objectFit: 'cover', display: 'block' }} />
+                  <img src="/dr-preeti-rajguru.webp" alt="Dr. Preeti Rajguru" style={{ width: '100%', height: '300px', objectFit: 'cover', display: 'block' }} />
                 </div>
                 <div style={{ marginTop: '10px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: '13px', color: 'var(--white)', fontWeight: 600 }}>Dr. Preeti Rajguru</div>
               </div>
@@ -86,14 +89,14 @@ export default function About() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '32px', maxWidth: '640px', margin: '0 auto' }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ width: '160px', height: '160px', borderRadius: '50%', margin: '0 auto 18px', overflow: 'hidden', border: '3px solid var(--gold)' }}>
-                <img loading="lazy" decoding="async" src="/dr-suresh-kumar.jpg" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img loading="lazy" decoding="async" src="/dr-suresh-kumar.webp" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: '19px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Suresh Kumar</div>
               <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', lineHeight: '1.6' }}>BDS(GDC&Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)</div>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ width: '160px', height: '160px', borderRadius: '50%', margin: '0 auto 18px', overflow: 'hidden', border: '3px solid var(--gold)' }}>
-                <img loading="lazy" decoding="async" src="/dr-preeti-rajguru.jpg" alt="Dr. Preeti Rajguru" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img loading="lazy" decoding="async" src="/dr-preeti-rajguru.webp" alt="Dr. Preeti Rajguru" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: '19px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Preeti Rajguru</div>
               <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px' }}>MDS</div>
@@ -110,7 +113,7 @@ export default function About() {
             {/* Card */}
             <div style={{ background: 'var(--white)', borderRadius: '4px', padding: '40px', border: '1px solid rgba(199,166,106,0.25)', boxShadow: 'var(--shadow-md)', position: 'sticky', top: '100px' }}>
               <div style={{ width: '100px', height: '100px', borderRadius: '50%', margin: '0 auto 20px', overflow: 'hidden', border: '2px solid rgba(199,166,106,0.4)' }}>
-                <img loading="lazy" decoding="async" src="/dr-suresh-kumar.jpg" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img loading="lazy" decoding="async" src="/dr-suresh-kumar.webp" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ textAlign: 'center', marginBottom: '28px' }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Suresh Kumar</div>

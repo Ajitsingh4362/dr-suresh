@@ -1,5 +1,7 @@
 import React from 'react'
 import { NavLink, Link } from 'react-router-dom'
+import { NAP } from '../data/clinic'
+import { SERVICES } from '../data/services'
 
 export default function Footer() {
   return (
@@ -53,15 +55,8 @@ export default function Footer() {
           {/* Specializations */}
           <div>
             <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gold-deep)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '18px' }}>Services</div>
-            {[
-              { l: 'Root Canal Treatment', slug: 'root-canal-treatment' },
-              { l: 'Cosmetic Dentistry', slug: 'cosmetic-dentistry' },
-              { l: 'Dental Implants', slug: 'dental-implants' },
-              { l: 'Orthodontics (Braces)', slug: 'orthodontics' },
-              { l: 'Child Dentistry', slug: 'pediatric-dentistry' },
-              { l: 'Emergency Dental Care', slug: 'emergency-dental-care' },
-            ].map(s => (
-              <Link key={s.slug} to={`/specializations#${s.slug}`}
+            {SERVICES.map(s => ({ l: s.name, slug: s.slug })).map(s => (
+              <Link key={s.slug} to={`/${s.slug}`}
                 style={{ display: 'block', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '10px', transition: 'color 0.25s', textDecoration: 'none' }}
                 onMouseEnter={e => e.target.style.color = 'var(--gold-deep)'}
                 onMouseLeave={e => e.target.style.color = 'var(--text-muted)'}>
@@ -73,16 +68,19 @@ export default function Footer() {
           {/* Contact */}
           <div>
             <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gold-deep)', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '18px' }}>Contact</div>
-            {[
-              { icon: '📍', text: 'Near Bhawdepur Chowk, Shiv Mandir,\nMata Vaishno Mandir Road, Bhavdepur,\nSitamarhi – 843302, Bihar' },
-              { icon: '📞', text: '+91 89873 67274' },
-              { icon: '✉️', text: 'ushadentalclinic@gmail.com' },
-            ].map((item, i) => (
-              <div key={i} style={{ display: 'flex', gap: '10px', marginBottom: '14px', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '14px', flexShrink: 0, marginTop: '1px' }}>{item.icon}</span>
-                <span style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.6', whiteSpace: 'pre-line' }}>{item.text}</span>
-              </div>
-            ))}
+            {/* NAP — exactly the same text as the schema and Contact page (src/data/clinic.js) */}
+            <address style={{ fontStyle: 'normal' }}>
+              {[
+                { icon: '📍', text: <><strong style={{ fontWeight: 600 }}>{NAP.name}</strong>{'\n'}{NAP.addressOneLine}</> },
+                { icon: '📞', text: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
+                { icon: '✉️', text: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', gap: '10px', marginBottom: '14px', alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: '14px', flexShrink: 0, marginTop: '1px' }} aria-hidden="true">{item.icon}</span>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.6', whiteSpace: 'pre-line' }}>{item.text}</span>
+                </div>
+              ))}
+            </address>
           </div>
         </div>
 

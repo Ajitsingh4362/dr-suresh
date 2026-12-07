@@ -1,5 +1,7 @@
 {
   "rewrites": [
-    { "source": "/((?!.*\\..*).*)", "destination": "/" }
+    { "source": "/admin", "destination": "/spa.html" },
+    { "source": "/admin/:path*", "destination": "/spa.html" },
+    { "source": "/blog/:slug", "destination": "/spa.html" }
   ]
 }
