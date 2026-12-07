@@ -240,7 +240,7 @@ export default function Home() {
       <div ref={ref} style={{ overflowX: 'hidden' }}>
 
       {/* INTRO VIDEO — full-width, with overlay text */}
-      <section className="intro-video-section" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000', paddingTop: '128px' }}>
+      <section className="intro-video-section" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000', paddingTop: '100px' }}>
         <video
           className="intro-video-el"
           src="/dr-suresh-intro.mp4"
@@ -255,7 +255,7 @@ export default function Home() {
           background: 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.55) 100%)',
         }} />
         <div style={{
-          position: 'absolute', top: '128px', left: 0, right: 0, bottom: 0,
+          position: 'absolute', top: '100px', left: 0, right: 0, bottom: 0,
           display: 'flex', flexDirection: 'column',
           alignItems: 'flex-start', justifyContent: 'center',
           textAlign: 'left', padding: '24px 6vw',
@@ -302,7 +302,7 @@ export default function Home() {
         background: 'linear-gradient(160deg, var(--ivory) 0%, #ffffff 55%, var(--teal-pale) 100%)',
         minHeight: '100vh', display: 'flex', alignItems: 'center',
         position: 'relative', overflow: 'hidden',
-        paddingTop: '128px', paddingBottom: '80px',
+        paddingTop: '100px', paddingBottom: '80px',
       }}>
         {/* Background decorative blobs */}
         <div style={{ position: 'absolute', top: '-5%', right: '-8%', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(20,107,100,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
@@ -745,9 +745,9 @@ export default function Home() {
 
       {/* Responsive overrides */}
       <style>{`
-        .intro-video-section { height: calc(85vh + 128px); min-height: 620px; max-height: 860px; }
+        .intro-video-section { height: calc(85vh + 100px); min-height: 620px; max-height: 860px; }
         @media (max-width: 900px) {
-          .intro-video-section { height: calc(70vh + 128px); min-height: 540px; }
+          .intro-video-section { height: calc(70vh + 100px); min-height: 540px; }
         }
         @media (max-width: 600px) {
           .intro-video-section { height: 52vh; min-height: 320px; }
