@@ -4,6 +4,10 @@ import { HelmetProvider } from 'react-helmet-async'
 import App from './App.jsx'
 import './index.css'
 import './styles/features.css'
+import { installClickTracking } from './lib/analytics'
+
+// Call / WhatsApp click events for Google Ads (one document-wide listener).
+installClickTracking()
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <HelmetProvider>

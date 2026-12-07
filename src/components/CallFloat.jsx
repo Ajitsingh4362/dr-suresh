@@ -4,7 +4,7 @@ export default function CallFloat() {
   const [hovered, setHovered] = useState(false)
   const phone = '918987367274'
   return (
-    <a href={`tel:+${phone}`}
+    <a href={`tel:+${phone}`} data-track-location="floating"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       style={{ position: 'fixed', bottom: '92px', right: '28px', zIndex: 998, display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}
       aria-label="Call the clinic">

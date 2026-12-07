@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import emailjs from '@emailjs/browser'
 import { supabase } from '../lib/supabase'
 import SEO, { dentistSchema, breadcrumbSchema } from '../components/SEO'
+import { trackEvent } from '../lib/analytics'
 
 const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID'
 const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID'
@@ -123,7 +124,7 @@ export default function Contact() {
     setStatus('loading')
 
     // Save to Supabase — admin panel mein dikhega
-    await supabase.from('appointments').insert({
+    const { error: saveError } = await supabase.from('appointments').insert({
       name: data.name,
       phone: data.phone,
       email: data.email || null,
@@ -133,6 +134,9 @@ export default function Contact() {
       preferred_time: data.preferred_time || null,
       status: 'pending',
     })
+
+    // Google Ads conversion: only when the appointment really got saved.
+    if (!saveError) trackEvent('appointment_form_submit', { form_name: 'contact_appointment_form' })
 
     // EmailJS bhi try karo (optional, fail hone pe bhi booking save rahegi)
     try {
@@ -247,7 +251,7 @@ export default function Contact() {
               ))}
 
               <a href={'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent("Hello, I'd like to book an appointment at Usha Multi Speciality Dental Clinic.")}
-                target="_blank" rel="noopener noreferrer"
+                target="_blank" rel="noopener noreferrer" data-track-location="contact_page"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', marginTop: '28px', background: '#25D366', color: '#fff', padding: '13px 24px', borderRadius: '2px', fontSize: '13px', fontWeight: 600, textDecoration: 'none', letterSpacing: '0.5px', textTransform: 'uppercase', boxShadow: '0 4px 16px rgba(37,211,102,0.3)', transition: 'var(--transition)' }}
                 onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
                 onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
