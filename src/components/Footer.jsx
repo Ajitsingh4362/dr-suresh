@@ -42,7 +42,8 @@ export default function Footer() {
               {to:'/gallery',l:'Gallery'},
               {to:'/faq',l:'FAQ'},
               {to:'/social-service',l:'Social Service'},
-              {to:'/contact',l:'Book Appointment'}
+              {to:'/contact',l:'Book Appointment'},
+              {to:'/hi',l:'हिंदी में पढ़ें'}
             ].map(link => (
               <NavLink key={link.to} to={link.to}
                 style={{ display: 'block', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '10px', transition: 'color 0.25s' }}

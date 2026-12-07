@@ -4,4 +4,24 @@ Disallow: /admin
 Disallow: /patient-dashboard
 Disallow: /spa.html
 
+# AI assistants and AI search (ChatGPT, Claude, Perplexity, Gemini, Apple,
+# Common Crawl) are welcome to read the public pages, so they can answer
+# questions about the clinic correctly. Private areas stay blocked.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Disallow: /admin
+Disallow: /patient-dashboard
+Disallow: /spa.html
+
+# Plain-text summary for AI assistants: https://www.ushadental.com/llms.txt
 Sitemap: https://www.ushadental.com/sitemap.xml

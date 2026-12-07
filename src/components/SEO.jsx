@@ -32,7 +32,9 @@ export const CLINIC = {
  *
  * jsonLd: a single schema.org object, or an array of them.
  */
-export default function SEO({ title, description, path = '/', keywords, image, jsonLd, noindex = false, type = 'website' }) {
+// lang: page language ('en' or 'hi'). alternates: other-language versions of
+// this page, e.g. [{ lang: 'hi', path: '/hi' }] — written as hreflang links.
+export default function SEO({ title, description, path = '/', keywords, image, jsonLd, noindex = false, type = 'website', lang = 'en', alternates = [] }) {
   const fullTitle = title ? `${title} | ${SITE_NAME_SHORT}` : `Best Dentist in Sitamarhi | ${SITE_NAME_SHORT}`
   const canonical = `${SITE_URL}${path}`
   const desc = description || 'Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi, Bihar. Root canal, dental implants, braces, cosmetic & pediatric dentistry by Dr. Suresh Kumar & Dr. Preeti Rajguru.'
@@ -41,6 +43,7 @@ export default function SEO({ title, description, path = '/', keywords, image, j
 
   return (
     <Helmet>
+      <html lang={lang} />
       <title>{fullTitle}</title>
       <meta name="description" content={desc} />
       {keywords && <meta name="keywords" content={keywords} />}
@@ -50,6 +53,11 @@ export default function SEO({ title, description, path = '/', keywords, image, j
         ? <meta name="robots" content="noindex, nofollow" />
         : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
 
+      {!noindex && alternates.length > 0 && [{ lang, path }, ...alternates].map(a => (
+        <link key={a.lang} rel="alternate" hrefLang={a.lang === 'en' ? 'en-IN' : 'hi-IN'} href={`${SITE_URL}${a.path}`} />
+      ))}
+      {!noindex && alternates.length > 0 && <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}${lang === 'en' ? path : alternates.find(a => a.lang === 'en')?.path || '/'}`} />}
+
       {/* Open Graph */}
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content={SITE_NAME} />
@@ -58,7 +66,7 @@ export default function SEO({ title, description, path = '/', keywords, image, j
       <meta property="og:url" content={canonical} />
       <meta property="og:image" content={img} />
       <meta property="og:image:alt" content={fullTitle} />
-      <meta property="og:locale" content="en_IN" />
+      <meta property="og:locale" content={lang === 'hi' ? 'hi_IN' : 'en_IN'} />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -89,6 +97,7 @@ export function dentistSchema() {
     url: CLINIC.url,
     telephone: CLINIC.telephone,
     priceRange: CLINIC.priceRange,
+    foundingDate: String(NAP.established),
     currenciesAccepted: 'INR',
     paymentAccepted: 'Cash, UPI, Card',
     hasMap: 'https://maps.google.com/maps?q=Usha%20Multi%20Speciality%20Dental%20Clinic%2C%20Bhavdepur%2C%20Sitamarhi%2C%20Bihar%20843302',
@@ -211,7 +220,7 @@ export const DOCTORS = [
     '@type': ['Person', 'Physician'],
     '@id': `${SITE_URL}/about#dr-suresh-kumar`,
     name: 'Dr. Suresh Kumar',
-    jobTitle: 'Dentist',
+    jobTitle: 'Consultant Implantologist',
     honorificSuffix: 'BDS',
     alumniOf: [
       { '@type': 'CollegeOrUniversity', name: 'Government Dental College and Hospital, Mumbai' },

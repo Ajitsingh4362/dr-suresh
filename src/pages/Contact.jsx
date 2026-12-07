@@ -3,7 +3,7 @@ import emailjs from '@emailjs/browser'
 import { supabase } from '../lib/supabase'
 import SEO, { dentistSchema, breadcrumbSchema } from '../components/SEO'
 import { trackEvent } from '../lib/analytics'
-import { NAP } from '../data/clinic'
+import { NAP, OPD_TIMINGS } from '../data/clinic'
 import Icon from '../components/Icon'
 
 const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID'
@@ -39,12 +39,7 @@ const PROGRAMS = [
   'General Consultation',
 ]
 
-const OPD_TIMINGS = [
-  { day: 'Monday – Wednesday', morning: '10:00 AM – 2:00 PM', evening: '4:00 PM – 7:00 PM', open: true },
-  { day: 'Thursday – Friday',  morning: '10:00 AM – 2:00 PM', evening: '4:00 PM – 6:00 PM', open: true },
-  { day: 'Saturday',           morning: '9:00 AM – 1:00 PM',  evening: 'Morning only',       open: true },
-  { day: 'Sunday',             morning: 'Closed',              evening: 'Emergency only',     open: false },
-]
+// OPD_TIMINGS now lives in src/data/clinic.js (also used by schema & llms.txt)
 
 export default function Contact() {
   const ref = useRef(null)

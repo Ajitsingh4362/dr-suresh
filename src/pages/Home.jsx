@@ -9,6 +9,7 @@ import ConsultationPopup from '../components/ConsultationPopup'
 import TestimonialsSection from '../components/TestimonialsSection'
 import SEO, { dentistSchema, websiteSchema } from '../components/SEO'
 import { SERVICES } from '../data/services'
+import ClinicFacts from '../components/ClinicFacts'
 
 const HOME_KEYWORDS = 'dentist in Sitamarhi, best dentist in Sitamarhi, dental clinic in Sitamarhi, dental clinic Sitamarhi, root canal treatment in Sitamarhi, dental implants in Sitamarhi, braces in Sitamarhi, orthodontist in Sitamarhi, cosmetic dentist in Sitamarhi, pediatric dentist Sitamarhi, child dentist Sitamarhi, tooth extraction Sitamarhi, smile makeover Sitamarhi, teeth whitening Sitamarhi, dental clinic Bhavdepur, Dr Suresh Kumar dentist, Dr Preeti Rajguru dentist, Usha Dental Clinic Sitamarhi, emergency dentist Sitamarhi'
 
@@ -250,6 +251,7 @@ export default function Home() {
     <>
       <SEO
         title="Best Dentist in Sitamarhi, Bihar"
+        alternates={[{ lang: 'hi', path: '/hi' }]}
         description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS)."
         path="/"
         keywords={HOME_KEYWORDS}
@@ -714,6 +716,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <ClinicFacts />
 
       {/* CTA */}
       <section style={{ background: 'var(--gold)', padding: '80px 0' }}>

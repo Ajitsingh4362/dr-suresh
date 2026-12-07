@@ -27,6 +27,7 @@ const PatientLogin = lazyWithRetry(() => import('./pages/PatientLogin'))
 const PatientDashboard = lazyWithRetry(() => import('./pages/PatientDashboard'))
 const ServicePage = lazyWithRetry(() => import('./pages/ServicePage'))
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
+const HindiHome = lazyWithRetry(() => import('./pages/HindiHome'))
 import { SERVICES } from './data/services'
 
 // Shown for a moment while a page's code downloads. Keeps some height so
@@ -56,6 +57,7 @@ export function Layout() {
       <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/hi" element={<HindiHome />} />
         <Route path="/about" element={<About />} />
         <Route path="/specializations" element={<Specializations />} />
         <Route path="/contact" element={<Contact />} />

@@ -43,6 +43,11 @@ export default function ServicePage({ slug }) {
   if (!s) return <NotFound />
   const others = SERVICES.filter(o => o.slug !== s.slug)
   const related = s.related.map(r => SERVICE_BY_SLUG[r]).filter(Boolean)
+  // The question people actually type (or ask an AI assistant), answered in one go
+  const quick = {
+    q: `Where can I get ${s.name.toLowerCase()} in Sitamarhi?`,
+    a: `At ${NAP.name}, ${NAP.addressOneLine}, by Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS). Call or WhatsApp ${NAP.phoneDisplay} to book; OPD runs Monday to Saturday.`,
+  }
 
   return (
     <div className="page-fade">
@@ -53,7 +58,7 @@ export default function ServicePage({ slug }) {
         image={`${SITE_URL}${s.image}`}
         jsonLd={[
           procedureSchema(s),
-          faqSchema(s.faqs.map(f => ({ question: f.q, answer: f.a }))),
+          faqSchema([quick, ...s.faqs].map(f => ({ question: f.q, answer: f.a }))),
           breadcrumbSchema([
             { name: 'Home', path: '/' },
             { name: 'Services', path: '/specializations' },
@@ -88,6 +93,11 @@ export default function ServicePage({ slug }) {
 
       <section style={{ padding: '70px 0', background: 'var(--white)' }}>
         <div className="container" style={{ maxWidth: '900px' }}>
+          <div style={{ background: 'var(--teal-pale)', borderLeft: '3px solid var(--gold)', borderRadius: 'var(--radius-md)', padding: 'var(--space-5) var(--space-6)', marginBottom: 'var(--space-12)' }}>
+            <h2 style={{ fontSize: 'var(--fs-lg)', color: 'var(--navy-800)', fontWeight: 600, fontFamily: 'var(--font-body)', marginBottom: 'var(--space-2)' }}>{quick.q}</h2>
+            <p style={{ ...para, marginBottom: 0 }}>{quick.a}</p>
+          </div>
+
           <h2 style={h2}>When do you need {s.name.toLowerCase()}?</h2>
           <ul style={{ paddingLeft: '20px', marginBottom: '48px' }}>
             {s.whenNeeded.map((w, i) => <li key={i} style={li}>{w}</li>)}

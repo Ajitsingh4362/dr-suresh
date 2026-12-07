@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import SEO, { breadcrumbSchema, doctorsSchema } from '../components/SEO'
+import SEO, { breadcrumbSchema, doctorsSchema, faqSchema } from '../components/SEO'
+import ClinicFacts, { clinicFactsQA } from '../components/ClinicFacts'
 
 const QUALS = [
   { icon: '🎓', year: 'Foundation', title: 'BDS — Bachelor of Dental Surgery', sub: 'Core clinical training in dental medicine and surgery' },
@@ -27,6 +28,7 @@ export default function About() {
             { name: 'About', path: '/about' },
           ]),
           ...doctorsSchema(),
+          faqSchema(clinicFactsQA().map(f => ({ question: f.q, answer: f.a }))),
         ]}
       />
       {/* Hero */}
@@ -200,6 +202,8 @@ export default function About() {
           </div>
         </div>
       </section>
+
+      <ClinicFacts />
 
       {/* CTA */}
       <section style={{ background: 'var(--gold)', padding: '80px 0', textAlign: 'center' }}>

@@ -34,7 +34,8 @@ export function render(url) {
             const head = h
               ? [h.title, h.meta, h.link, h.script].map(x => x.toString()).filter(Boolean).join('\n    ')
               : ''
-            resolve({ html, head, errors })
+            const htmlAttrs = h ? h.htmlAttributes.toString() : ''
+            resolve({ html, head, htmlAttrs, errors })
           })
           stream.pipe(sink)
         },

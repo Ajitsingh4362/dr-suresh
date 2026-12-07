@@ -37,6 +37,7 @@ const DEFAULT_DESC = 'Usha Multi Speciality Dental Clinic — the leading dental
 const PAGES = [
   { url: '/', file: 'src/pages/Home.jsx', priority: '1.0', changefreq: 'weekly' },
   { url: '/about', file: 'src/pages/About.jsx', priority: '0.8', changefreq: 'monthly' },
+  { url: '/hi', file: 'src/pages/HindiHome.jsx', priority: '0.9', changefreq: 'monthly' },
   { url: '/specializations', file: 'src/pages/Specializations.jsx', priority: '0.9', changefreq: 'monthly' },
   { url: '/contact', file: 'src/pages/Contact.jsx', priority: '0.9', changefreq: 'monthly' },
   { url: '/blog', file: 'src/pages/Blog.jsx', priority: '0.8', changefreq: 'weekly' },
@@ -244,7 +245,7 @@ async function prerenderPage(template, url, fallbackMeta, data) {
   if (ssr) {
     try {
       globalThis.__USHA_DATA__ = data || undefined
-      const { html, head, errors } = await ssr.render(url === '/404' ? '/__page-not-found__' : url)
+      const { html, head, htmlAttrs, errors } = await ssr.render(url === '/404' ? '/__page-not-found__' : url)
       if (errors.length) throw new Error(errors.map(e => e?.message || String(e)).join('; '))
       if (!html || !head) throw new Error('empty render')
       let page = template
@@ -253,6 +254,8 @@ async function prerenderPage(template, url, fallbackMeta, data) {
         .replace('</head>', `    ${NOSCRIPT_STYLE}
   </head>`)
         .replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+        // Page language from <SEO lang> (e.g. lang="hi" on /hi)
+        .replace(/<html lang="[^"]*">/, m => (htmlAttrs ? `<html ${htmlAttrs}>` : m))
       if (data) page = page.replace('</body>', `  <script id="usha-data" type="application/json">${jsonForScript(data)}</script>\n  </body>`)
       const out = outPath(url)
       fs.mkdirSync(path.dirname(out), { recursive: true })
@@ -266,6 +269,49 @@ async function prerenderPage(template, url, fallbackMeta, data) {
   }
   if (fallbackMeta) writePage(template, url, fallbackMeta)
   return false
+}
+
+// ---- llms.txt --------------------------------------------------------------
+// A plain-text summary of the clinic for AI assistants (llmstxt.org format),
+// built from the same data as the website, so it never goes out of date.
+async function writeLlmsTxt(SERVICES, posts) {
+  const { NAP, DOCTOR_FACTS, OPD_TIMINGS, AREAS_SERVED } = await import(pathToFileURL(path.join(ROOT, 'src/data/clinic.js')).href)
+  const hours = OPD_TIMINGS.map(t => `- ${t.day}: ${t.open ? (t.evening === 'Morning only' ? `${t.morning} (morning only)` : `${t.morning}, ${t.evening}`) : `${t.morning} (${t.evening.toLowerCase()})`}`)
+  const lines = [
+    `# ${NAP.name}`,
+    '',
+    `> Dental clinic in Bhavdepur, Sitamarhi, Bihar, India (established ${NAP.established}). Dentists: ${DOCTOR_FACTS.map(d => d.name).join(' and ')}. Root canal treatment, dental implants, braces, cosmetic dentistry, teeth whitening, children's dentistry, tooth extraction and emergency dental care.`,
+    '',
+    '## Contact',
+    `- Address: ${NAP.addressOneLine}, India`,
+    `- Phone / WhatsApp: ${NAP.phoneDisplay}`,
+    `- Email: ${NAP.email}`,
+    `- Website: ${SITE_URL}/`,
+    `- Book an appointment: ${SITE_URL}/contact`,
+    `- Areas served: ${AREAS_SERVED.join(', ')} and the rest of Sitamarhi district`,
+    '',
+    '## Dentists',
+    ...DOCTOR_FACTS.map(d => `- ${d.name}: ${d.role}; ${d.qualification}`),
+    '',
+    '## OPD timings (IST)',
+    ...hours,
+    '',
+    '## Treatments',
+    ...SERVICES.map(s => `- [${s.name} in Sitamarhi](${SITE_URL}/${s.slug}): ${s.description}`),
+    '',
+    '## Other pages',
+    `- [About the doctors](${SITE_URL}/about)`,
+    `- [Contact, map and OPD timings](${SITE_URL}/contact)`,
+    `- [Frequently asked questions](${SITE_URL}/faq)`,
+    `- [Hindi page / हिंदी में जानकारी](${SITE_URL}/hi)`,
+    `- [Free dental camps and outreach](${SITE_URL}/social-service)`,
+    '',
+  ]
+  if (posts && posts.length) {
+    lines.push('## Articles', ...posts.slice(0, 20).map(p => `- [${p.title}](${SITE_URL}/blog/${p.slug})`), '')
+  }
+  fs.writeFileSync(path.join(DIST, 'llms.txt'), lines.join('\n'))
+  log('llms.txt written')
 }
 
 // ---- Main ----------------------------------------------------------------
@@ -330,6 +376,8 @@ async function main() {
     for (const loc of existingBlogUrls()) sitemap.push({ loc, lastmod: null, changefreq: 'monthly', priority: '0.7' })
   }
   log(`prerendered ${rendered} pages with full HTML`)
+
+  await writeLlmsTxt(SERVICES, posts)
 
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
