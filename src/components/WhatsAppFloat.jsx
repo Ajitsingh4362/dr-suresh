@@ -5,7 +5,7 @@ export default function WhatsAppFloat() {
   const phone = '918987367274'
   const msg = encodeURIComponent("Hello, I'd like to book an appointment at Usha Multi Speciality Dental Clinic.")
   return (
-    <a href={`https://wa.me/${phone}?text=${msg}`} target="_blank" rel="noopener noreferrer" data-track-location="floating"
+    <a href={`https://wa.me/${phone}?text=${msg}`} target="_blank" rel="noopener noreferrer" data-track-location="floating" className="float-action"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       style={{ position: 'fixed', bottom: '28px', right: '28px', zIndex: 998, display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}
       aria-label="Chat on WhatsApp">

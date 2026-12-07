@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabaseLazy'
 
 export default function BlogPreview() {
   const [posts, setPosts] = useState([])

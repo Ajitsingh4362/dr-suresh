@@ -2,6 +2,7 @@ import React from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { NAP } from '../data/clinic'
 import { SERVICES } from '../data/services'
+import Icon from './Icon'
 
 export default function Footer() {
   return (
@@ -12,7 +13,7 @@ export default function Footer() {
           {/* Brand */}
           <div>
             <img
-              src="/usha-dental-logo-sm.webp"
+              src="/usha-dental-logo-160.webp" width="150" height="160"
               loading="lazy"
               decoding="async"
               alt="Usha Multi Speciality Dental Clinic"
@@ -71,12 +72,12 @@ export default function Footer() {
             {/* NAP — exactly the same text as the schema and Contact page (src/data/clinic.js) */}
             <address style={{ fontStyle: 'normal' }}>
               {[
-                { icon: '📍', text: <><strong style={{ fontWeight: 600 }}>{NAP.name}</strong>{'\n'}{NAP.addressOneLine}</> },
-                { icon: '📞', text: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
-                { icon: '✉️', text: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
+                { icon: <Icon name="location" size={16} />, text: <><strong style={{ fontWeight: 600 }}>{NAP.name}</strong>{'\n'}{NAP.addressOneLine}</> },
+                { icon: <Icon name="phone" size={16} />, text: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
+                { icon: <Icon name="mail" size={16} />, text: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
               ].map((item, i) => (
                 <div key={i} style={{ display: 'flex', gap: '10px', marginBottom: '14px', alignItems: 'flex-start' }}>
-                  <span style={{ fontSize: '14px', flexShrink: 0, marginTop: '1px' }} aria-hidden="true">{item.icon}</span>
+                  <span style={{ flexShrink: 0, marginTop: '2px', color: 'var(--gold-deep)', display: 'flex' }}>{item.icon}</span>
                   <span style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.6', whiteSpace: 'pre-line' }}>{item.text}</span>
                 </div>
               ))}

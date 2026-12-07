@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabaseLazy'
 
 // Home-page strip that mirrors whatever is in the Gallery — add/remove
 // photos from Admin > Gallery and this section updates automatically,

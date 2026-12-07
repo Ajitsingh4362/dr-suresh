@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import SEO, { dentistSchema, breadcrumbSchema } from '../components/SEO'
 import { trackEvent } from '../lib/analytics'
 import { NAP } from '../data/clinic'
+import Icon from '../components/Icon'
 
 const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID'
 const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID'
@@ -238,12 +239,12 @@ export default function Contact() {
               </h2>
 
               {[
-                { icon: '📍', title: 'Clinic Address', desc: NAP.addressOneLine },
-                { icon: '📞', title: 'Phone & WhatsApp', desc: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
-                { icon: '✉️', title: 'Email', desc: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
+                { icon: <Icon name="location" size={20} />, title: 'Clinic Address', desc: NAP.addressOneLine },
+                { icon: <Icon name="phone" size={20} />, title: 'Phone & WhatsApp', desc: <a href={`tel:${NAP.phoneE164}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.phoneDisplay}</a> },
+                { icon: <Icon name="mail" size={20} />, title: 'Email', desc: <a href={`mailto:${NAP.email}`} style={{ color: 'inherit', textDecoration: 'none' }}>{NAP.email}</a> },
               ].map((item, i) => (
                 <div key={i} style={{ display: 'flex', gap: '16px', padding: '20px 0', borderBottom: '1px solid rgba(15,39,68,0.08)', alignItems: 'flex-start' }}>
-                  <div style={{ width: '44px', height: '44px', background: 'var(--gold-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0, borderRadius: '2px' }}>{item.icon}</div>
+                  <div style={{ width: '44px', height: '44px', background: 'var(--gold-pale)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0, borderRadius: '2px', color: 'var(--gold-deep)' }}>{item.icon}</div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '10px', color: 'var(--gold-deep)', fontWeight: 600, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '4px' }}>{item.title}</div>
                     <div style={{ fontSize: '14px', color: 'var(--charcoal)', lineHeight: '1.7', whiteSpace: 'pre-line', wordBreak: 'break-word' }}>{item.desc}</div>

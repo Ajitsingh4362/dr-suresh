@@ -220,6 +220,25 @@ function HeroVisual() {
 export default function Home() {
   const ref = useRef(null)
   const [showPopup, setShowPopup] = useState(false)
+  const introVideoRef = useRef(null)
+
+  // Start the intro video once the page is up — unless the visitor is on
+  // Data Saver or a 2G connection (then the dark hero with text stays).
+  useEffect(() => {
+    const v = introVideoRef.current
+    if (!v) return
+    const c = navigator.connection
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return
+    const start = () => {
+      v.src = '/dr-suresh-intro.mp4'
+      v.play().catch(() => {})
+    }
+    if (document.readyState === 'complete') start()
+    else {
+      window.addEventListener('load', start, { once: true })
+      return () => window.removeEventListener('load', start)
+    }
+  }, [])
 
   useEffect(() => {
     if (ref.current) ref.current.classList.add('page-enter')
@@ -241,9 +260,13 @@ export default function Home() {
 
       {/* INTRO VIDEO — full-width, with overlay text */}
       <section className="intro-video-section" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000', paddingTop: '100px' }}>
+        {/* The video file is attached only after the page has shown (effect
+            below) and skipped on Data Saver / 2G, so it never slows the
+            first screen on a slow mobile connection. */}
         <video
+          ref={introVideoRef}
           className="intro-video-el"
-          src="/dr-suresh-intro.mp4"
+          preload="none"
           autoPlay
           loop
           muted
@@ -294,7 +317,7 @@ export default function Home() {
 
       {/* TOP HERO — blank, full-width image only */}
       <section style={{ background: 'var(--ivory)', overflow: 'hidden', lineHeight: 0 }}>
-        <img src="/clinic-banner.webp" alt="Usha Multi Speciality Dental Clinic — Premium Care for Healthy Smiles" style={{ width: '100%', height: 'auto', display: 'block' }} />
+        <img src="/clinic-banner.webp" alt="Usha Multi Speciality Dental Clinic — Premium Care for Healthy Smiles" width="1717" height="916" decoding="async" style={{ width: '100%', height: 'auto', display: 'block' }} />
       </section>
 
       {/* HERO */}

@@ -1,0 +1,130 @@
+/* ================================================================
+   Usha Dental — design system
+   One set of tokens for type, spacing, radius and buttons, so every page
+   looks the same. Colours live in index.css (:root) and are unchanged:
+   maroon #7a2331 (brand), gold #C9A45C (action), navy #0d2340 (text).
+
+   Use the tokens in new code instead of raw pixel values:
+     font-size: var(--fs-lg);  padding: var(--space-6);  border-radius: var(--radius-md);
+   ================================================================ */
+:root {
+  /* Type scale (1.25 ratio). Fluid sizes shrink gently on phones. */
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-base: 16px;                              /* body text — never smaller on mobile */
+  --fs-lg: 18px;
+  --fs-xl: clamp(20px, 2.2vw, 22px);
+  --fs-2xl: clamp(24px, 3vw, 28px);
+  --fs-3xl: clamp(28px, 4vw, 36px);
+  --fs-4xl: clamp(32px, 5vw, 52px);             /* page H1 */
+  --lh-tight: 1.15;
+  --lh-body: 1.75;
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --section-y: clamp(56px, 8vw, 96px);          /* vertical padding of a page section */
+
+  /* Shape */
+  --radius-sm: 2px;                             /* buttons — the brand's sharp look */
+  --radius-md: 8px;                             /* cards, images */
+  --radius-full: 999px;
+
+  /* Touch */
+  --tap: 48px;                                  /* minimum height of anything tappable */
+  --action-bar-h: 64px;                         /* mobile Call | WhatsApp | Book bar */
+
+  --focus-ring: 0 0 0 3px rgba(201, 164, 92, 0.55);
+  --whatsapp: #25D366;
+  --whatsapp-dark: #1da851;
+}
+
+/* ---------- Buttons ----------
+   Variants (existing names kept, so every page picks them up):
+     .btn-primary       gold, the main action
+     .btn-outline-dark  outline on light backgrounds
+     .btn-outline       outline on dark backgrounds
+     .btn-whatsapp      WhatsApp green
+   Sizes: default, .btn-lg; .btn-block = full width                        */
+.btn-primary, .btn-outline, .btn-outline-dark, .btn-whatsapp {
+  min-height: var(--tap);
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  line-height: 1.2;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-whatsapp {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--whatsapp); color: var(--white);
+  border: none; padding: 14px 30px;
+  font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.3);
+  transition: var(--transition);
+}
+.btn-whatsapp:hover { background: var(--whatsapp-dark); transform: translateY(-2px); }
+.btn-lg { padding: 17px 36px; font-size: 14px; min-height: 56px; }
+.btn-block { display: flex; width: 100%; }
+
+/* Keyboard users see where they are */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 768px) {
+  /* Bigger, easier buttons */
+  .btn-primary, .btn-outline, .btn-outline-dark, .btn-whatsapp {
+    font-size: 14px;
+    padding: 15px 24px;
+  }
+  /* Readable body copy */
+  .section-desc { font-size: var(--fs-base); }
+  /* Inputs at 16px stop iPhones zooming in when tapped */
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* ---------- Mobile action bar: Call | WhatsApp | Book ---------- */
+.action-bar { display: none; }
+@media (max-width: 768px) {
+  .action-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
+    height: calc(var(--action-bar-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--white);
+    border-top: 1px solid rgba(15, 39, 68, 0.1);
+    box-shadow: 0 -4px 18px rgba(15, 39, 68, 0.08);
+  }
+  .action-bar a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-family: var(--font-body); font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+    color: var(--navy-800); text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .action-bar a:active { background: var(--ivory-dark); }
+  .action-bar .ab-call { color: var(--maroon); }
+  .action-bar .ab-wa { color: var(--whatsapp-dark); border-left: 1px solid rgba(15, 39, 68, 0.08); border-right: 1px solid rgba(15, 39, 68, 0.08); }
+  .action-bar .ab-book { background: linear-gradient(135deg, var(--gold-light), var(--gold) 60%, var(--gold-deep)); color: var(--navy-900); }
+  .action-bar .ab-book:active { background: var(--gold); }
+
+  /* The bar replaces the round floating buttons on phones */
+  .has-action-bar .float-action { display: none !important; }
+  /* Nothing at the bottom of the page hides behind the bar */
+  .has-action-bar { padding-bottom: calc(var(--action-bar-h) + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

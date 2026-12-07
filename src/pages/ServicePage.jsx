@@ -3,6 +3,7 @@ import SEO, { breadcrumbSchema, faqSchema, SITE_URL } from '../components/SEO'
 import { SERVICES, SERVICE_BY_SLUG } from '../data/services'
 import { NAP } from '../data/clinic'
 import NotFound from './NotFound'
+import Icon from '../components/Icon'
 
 // One page per treatment, e.g. /root-canal-treatment-sitamarhi.
 // Content lives in src/data/services.js.
@@ -31,8 +32,8 @@ function CallWhatsApp({ name, location }) {
   const msg = encodeURIComponent(`Hello, I'd like to book an appointment for ${name} at Usha Multi Speciality Dental Clinic.`)
   return (
     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }} data-track-location={location}>
-      <a href={`tel:${NAP.phoneE164}`} className="btn-primary" style={{ textDecoration: 'none' }}>Call {NAP.phoneDisplay}</a>
-      <a href={`https://wa.me/${NAP.whatsapp}?text=${msg}`} target="_blank" rel="noopener noreferrer" className="btn-outline-dark" style={{ textDecoration: 'none' }}>WhatsApp Us</a>
+      <a href={`tel:${NAP.phoneE164}`} className="btn-primary"><Icon name="phone" size={18} />Call {NAP.phoneDisplay}</a>
+      <a href={`https://wa.me/${NAP.whatsapp}?text=${msg}`} target="_blank" rel="noopener noreferrer" className="btn-whatsapp"><Icon name="whatsapp" size={18} />WhatsApp Us</a>
     </div>
   )
 }

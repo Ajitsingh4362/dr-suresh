@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase'
 
-const SESSION_KEY = 'umdc_patient_portal'
+import { SESSION_KEY, getPortalSession } from './portalSession'
 
 // Portal password = last 4 digits of the registered mobile number.
 // Used by the admin profile + PDF report so staff can tell the patient.
@@ -10,14 +10,7 @@ export function portalPassword(phone) {
   return digits.length >= 4 ? digits.slice(-4) : ''
 }
 
-export function getPortalSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch (_) {
-    return null
-  }
-}
+export { getPortalSession }
 
 function saveSession(s) {
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)) } catch (_) {}

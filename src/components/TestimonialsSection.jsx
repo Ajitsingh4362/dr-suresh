@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase } from '../lib/supabaseLazy'
 
 // Only real reviews from Admin > Testimonials are shown. (The old hardcoded
 // sample reviews were removed: made-up reviews must never appear on the site.)

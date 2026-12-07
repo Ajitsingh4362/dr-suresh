@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import WhatsAppFloat from './components/WhatsAppFloat'
 import CallFloat from './components/CallFloat'
+import MobileActionBar from './components/MobileActionBar'
 // Home is loaded right away (it's the landing page). Every other page is
 // code-split: its JS downloads only when someone opens it. This keeps the
 // admin panel, patient dashboard, PDF/QR code etc. out of the first load.
@@ -46,8 +47,11 @@ export function Layout() {
   // Patient dashboard is a standalone app screen: no website header, footer or floating buttons
   const isDashboard = loc.pathname.startsWith('/patient-dashboard')
 
+  const isPublic = !isAdmin && !isDashboard
+
   return (
-    <>
+    // has-action-bar: on phones, leaves room for the bottom Call | WhatsApp | Book bar
+    <div className={isPublic ? 'has-action-bar' : undefined}>
       {!isAdmin && !isDashboard && <Navbar />}
       <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -75,7 +79,8 @@ export function Layout() {
       {!isAdmin && !isDashboard && <Footer />}
       {!isAdmin && !isDashboard && <WhatsAppFloat />}
       {!isAdmin && !isDashboard && <CallFloat />}
-    </>
+      {isPublic && <MobileActionBar />}
+    </div>
   )
 }
 
