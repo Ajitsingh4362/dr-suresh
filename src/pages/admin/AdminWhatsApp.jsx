@@ -13,6 +13,7 @@ const NOTIFIER_URL = 'https://dr-suresh-whatsapp.onrender.com'
 export default function AdminWhatsApp() {
   const [connected, setConnected] = useState(false)
   const [qr, setQr] = useState(null)
+  const [qrWait, setQrWait] = useState(null) // { state, error } from the server while waiting for a QR
   const [serverReachable, setServerReachable] = useState(true)
   const [loggingOut, setLoggingOut] = useState(false)
   const [generating, setGenerating] = useState(false)
@@ -110,6 +111,7 @@ export default function AdminWhatsApp() {
       setServerReachable(true)
       setConnected(data.connected)
       setQr(data.qr)
+      setQrWait({ state: data.state || null, error: data.error || null })
       if (data.connected) {
         clearInterval(pollRef.current)
         setGenerating(false)
@@ -213,7 +215,14 @@ export default function AdminWhatsApp() {
           )}
 
           {generating && !qr && (
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', fontFamily: 'var(--font-body)' }}>Generating QR code...</p>
+            <>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', fontFamily: 'var(--font-body)' }}>Generating QR code...</p>
+              {qrWait?.state === 'reconnecting' && (
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-body)', marginTop: '6px' }}>
+                  Reconnecting to WhatsApp{qrWait.error ? ` (last error: ${qrWait.error})` : ''}. A new QR will appear automatically.
+                </p>
+              )}
+            </>
           )}
 
           {qr && (

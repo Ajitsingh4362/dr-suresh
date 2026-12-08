@@ -273,14 +273,64 @@ function reconnectDelayMs() {
 // back over the cleared session or start a second socket next to the new one.
 let socketGen = 0
 
+// What the connection is doing right now, shown in the admin panel so
+// "Generating QR code..." never hides the real reason.
+let waState = 'starting' // starting | qr | connected | reconnecting
+let waLastError = null
+let waStateAt = Date.now()
+function setWaState(state, error) {
+  waState = state
+  waStateAt = Date.now()
+  if (error !== undefined) waLastError = error
+}
+
+const waitAtMost = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(r, ms))])
+
+// Throw away the current socket (and any pending reconnect) and start fresh.
+function restartWhatsApp(reason) {
+  if (isShuttingDown) return
+  console.log('Restarting WhatsApp connection:', reason)
+  socketGen++
+  const old = sock
+  sock = null
+  isReady = false
+  currentQrDataUrl = null
+  consecutiveFailures = 0
+  if (old) { try { old.end(undefined) } catch (_) {} }
+  startWhatsApp()
+}
+
+// Watchdog: if we are not connected and nothing has happened for a while
+// (a start that hung, or a reconnect timer that never fired), start again.
+setInterval(() => {
+  if (isShuttingDown || isReady) return
+  const idle = Date.now() - waStateAt
+  if (waState === 'starting' && idle > 90 * 1000) restartWhatsApp('start took longer than 90s')
+  else if (waState === 'reconnecting' && idle > 2 * 60 * 1000) restartWhatsApp('no reconnect for 2 minutes')
+}, 30 * 1000)
+
 async function startWhatsApp() {
   const gen = ++socketGen
+  setWaState('starting')
+  try {
+    await openSocket(gen)
+  } catch (err) {
+    if (gen !== socketGen) return
+    console.error('Could not start WhatsApp:', err?.message || err)
+    setWaState('reconnecting', err?.message || String(err))
+    consecutiveFailures++
+    setTimeout(() => { if (gen === socketGen) startWhatsApp() }, reconnectDelayMs())
+  }
+}
+
+async function openSocket(gen) {
   // Session is persisted in Supabase (not local disk) so it survives
   // Render free-tier restarts after the service spins down from inactivity.
   // If we're reconnecting, let the previous connection's key writes finish first.
-  if (authStore) await authStore.flush().catch(() => {})
+  if (authStore) await waitAtMost(authStore.flush().catch(() => {}), 15000)
   if (gen !== socketGen) return
   authStore = await useSupabaseAuthState(supabase)
+  if (gen !== socketGen) return
   const { state, saveCreds, clearAll } = authStore
   clearAuthState = clearAll
   authStore.pruneSentMessages().catch(() => {})
@@ -318,7 +368,10 @@ async function startWhatsApp() {
     const { connection, lastDisconnect, qr } = update
 
     if (qr) {
-      currentQrDataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 1 })
+      const dataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 1 })
+      if (gen !== socketGen) return
+      currentQrDataUrl = dataUrl
+      setWaState('qr')
       console.log('New QR generated — open the admin panel WhatsApp tab to scan it.')
     }
 
@@ -330,6 +383,8 @@ async function startWhatsApp() {
         return
       }
       const statusCode = lastDisconnect?.error?.output?.statusCode
+      const hadQr = waState === 'qr'
+      setWaState('reconnecting', `${lastDisconnect?.error?.message || 'connection closed'}${statusCode ? ` (${statusCode})` : ''}`)
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut
       console.log('Disconnect reason:', lastDisconnect?.error?.message || lastDisconnect?.error, '| statusCode:', statusCode)
       if (statusCode === DisconnectReason.connectionReplaced) {
@@ -341,7 +396,8 @@ async function startWhatsApp() {
         console.log('Another instance took over this WhatsApp session (deploy?) — waiting 30s before reconnecting.')
         setTimeout(() => { if (!isShuttingDown && gen === socketGen) startWhatsApp() }, 30000)
       } else if (shouldReconnect) {
-        consecutiveFailures++
+        // A QR that nobody scanned in time is not a failure: show a new one soon.
+        if (!hadQr) consecutiveFailures++
         const delay = reconnectDelayMs()
         console.log(`Reconnecting in ${Math.round(delay / 1000)}s...`)
         setTimeout(() => { if (gen === socketGen) startWhatsApp() }, delay)
@@ -354,6 +410,7 @@ async function startWhatsApp() {
       }
     } else if (connection === 'open') {
       consecutiveFailures = 0
+      setWaState('connected', null)
       isReady = true
       currentQrDataUrl = null
       console.log('WhatsApp connected and ready.')
@@ -1506,8 +1563,20 @@ app.get('/account', requireAdminAuth, (req, res) => {
   res.json({ ok: true, connected: isReady, number, name: (isReady && sock?.user?.name) || null })
 })
 
+let lastQrKickAt = 0
 app.get('/qr', requireAdminAuth, (req, res) => {
-  res.json({ qr: currentQrDataUrl, connected: isReady })
+  // The admin is waiting for a QR. If we are only waiting out a reconnect
+  // delay, or a start has hung, don't make them wait: start again now
+  // (at most once every 20 seconds).
+  const now = Date.now()
+  if (!isReady && !currentQrDataUrl && !isShuttingDown && now - lastQrKickAt > 20000) {
+    const waiting = waState === 'reconnecting' || (waState === 'starting' && now - waStateAt > 30000)
+    if (waiting) {
+      lastQrKickAt = now
+      restartWhatsApp('admin asked for a QR')
+    }
+  }
+  res.json({ qr: currentQrDataUrl, connected: isReady, state: waState, error: waLastError })
 })
 
 app.post('/logout', requireAdminAuth, async (req, res) => {
@@ -1520,12 +1589,14 @@ app.post('/logout', requireAdminAuth, async (req, res) => {
     isReady = false
     currentQrDataUrl = null
     if (old) {
-      await old.logout().catch(() => {}) // ignore if already disconnected
+      await waitAtMost(old.logout().catch(() => {}), 10000) // ignore if already disconnected
       try { old.end(undefined) } catch (_) {}
     }
-    if (clearAuthState) await clearAuthState()
+    let clearError = null
+    if (clearAuthState) await clearAuthState().catch((err) => { clearError = err })
     // Start a fresh socket right away so a new QR appears in the admin panel.
-    startWhatsApp().catch((err) => console.error('Could not restart WhatsApp after logout:', err.message))
+    restartWhatsApp('logout')
+    if (clearError) return res.status(500).json({ ok: false, error: clearError.message })
     res.json({ ok: true })
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message })

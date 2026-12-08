@@ -26,15 +26,22 @@ const { proto, initAuthCreds, BufferJSON } = require('@whiskeysockets/baileys')
 
 const MISSING = Symbol('missing')
 
+// Every Supabase call gets a time limit. Without one, a single request that
+// hangs while Supabase is down never finishes; every later write waits behind
+// it in the queue, and the WhatsApp service (which waits for the queue before
+// reconnecting) stays stuck on "Generating QR code..." until it is restarted.
+const DB_TIMEOUT_MS = 10000
+const limited = (query) => query.abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
+
 async function useSupabaseAuthState(supabase) {
   const cache = new Map() // key -> value | MISSING
   let writeChain = Promise.resolve()
 
   async function readFromDb(key) {
-    const { data, error } = await supabase
+    const { data, error } = await limited(supabase
       .from('whatsapp_auth')
       .select('value')
-      .eq('key', key)
+      .eq('key', key))
       .maybeSingle()
     if (error) throw new Error(`Supabase read failed for ${key}: ${error.message}`)
     if (!data) return null
@@ -67,7 +74,12 @@ async function useSupabaseAuthState(supabase) {
   function enqueue(label, fn) {
     writeChain = writeChain.then(async () => {
       for (let attempt = 1; attempt <= 4; attempt++) {
-        const { error } = await fn()
+        let error
+        try {
+          ({ error } = await limited(fn()))
+        } catch (err) {
+          error = err
+        }
         if (!error) return
         console.error(`Supabase write failed for ${label}: ${error.message} (attempt ${attempt}/4)`)
         if (attempt < 4) await new Promise((r) => setTimeout(r, 500 * attempt))
@@ -135,7 +147,7 @@ async function useSupabaseAuthState(supabase) {
     },
     pruneSentMessages: async (olderThanDays = 14) => {
       const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString()
-      const { error } = await supabase.from('whatsapp_auth').delete().like('key', 'msg-%').lt('updated_at', cutoff)
+      const { error } = await limited(supabase.from('whatsapp_auth').delete().like('key', 'msg-%').lt('updated_at', cutoff))
       if (error) console.error('Could not prune old stored messages:', error.message)
     },
 
@@ -145,7 +157,9 @@ async function useSupabaseAuthState(supabase) {
     clearAll: async () => {
       cache.clear()
       await writeChain
-      await supabase.from('whatsapp_auth').delete().neq('key', '__never__')
+      // Keep the saved WhatsApp Web version; delete only the session.
+      const { error } = await limited(supabase.from('whatsapp_auth').delete().neq('key', 'wa-web-version'))
+      if (error) throw new Error(`Could not clear the saved WhatsApp session: ${error.message}`)
     },
   }
 }
