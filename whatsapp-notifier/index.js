@@ -178,7 +178,7 @@ async function releaseNotificationSlot(entityType, entityId, notificationType, d
 //      remembered for 6 hours, and saved to Supabase for later restarts)
 //   3. the newest of: last saved live version / KNOWN_GOOD_WA_VERSION
 // The stale built-in version is never used.
-const KNOWN_GOOD_WA_VERSION = [2, 3000, 1057625226] // live on web.whatsapp.com on 2026-12-06
+const KNOWN_GOOD_WA_VERSION = [2, 3000, 1057894411] // live on web.whatsapp.com on 2026-12-08
 const VERSION_CACHE_MS = 6 * 60 * 60 * 1000
 const VERSION_RETRY_MS = 5 * 60 * 1000
 const VERSION_DB_KEY = 'wa-web-version'
