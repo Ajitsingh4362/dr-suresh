@@ -268,16 +268,24 @@ function reconnectDelayMs() {
   return Math.min(60000, 3000 * Math.pow(2, Math.max(0, consecutiveFailures - 1)))
 }
 
+// Every new socket gets a number. Events and reconnect timers of an older
+// socket are ignored, so after /logout the old socket can't write its creds
+// back over the cleared session or start a second socket next to the new one.
+let socketGen = 0
+
 async function startWhatsApp() {
+  const gen = ++socketGen
   // Session is persisted in Supabase (not local disk) so it survives
   // Render free-tier restarts after the service spins down from inactivity.
   // If we're reconnecting, let the previous connection's key writes finish first.
   if (authStore) await authStore.flush().catch(() => {})
+  if (gen !== socketGen) return
   authStore = await useSupabaseAuthState(supabase)
   const { state, saveCreds, clearAll } = authStore
   clearAuthState = clearAll
   authStore.pruneSentMessages().catch(() => {})
   const version = await getWaWebVersion()
+  if (gen !== socketGen) return
   console.log('Using WhatsApp Web version:', version.join('.'))
 
   const logger = pino({ level: 'error' }) // shows real errors from inside Baileys itself
@@ -306,6 +314,7 @@ async function startWhatsApp() {
   })
 
   sock.ev.on('connection.update', async (update) => {
+    if (gen !== socketGen) return // an old socket (e.g. after /logout)
     const { connection, lastDisconnect, qr } = update
 
     if (qr) {
@@ -330,18 +339,18 @@ async function startWhatsApp() {
         // kick us back). Wait 30s: by then this old instance has usually been
         // stopped (SIGTERM), and if not, we reconnect normally.
         console.log('Another instance took over this WhatsApp session (deploy?) — waiting 30s before reconnecting.')
-        setTimeout(() => { if (!isShuttingDown) startWhatsApp() }, 30000)
+        setTimeout(() => { if (!isShuttingDown && gen === socketGen) startWhatsApp() }, 30000)
       } else if (shouldReconnect) {
         consecutiveFailures++
         const delay = reconnectDelayMs()
         console.log(`Reconnecting in ${Math.round(delay / 1000)}s...`)
-        setTimeout(startWhatsApp, delay)
+        setTimeout(() => { if (gen === socketGen) startWhatsApp() }, delay)
       } else {
         // Logged out (or bad/stale saved session) — clear it and start fresh
         // so a new QR is generated instead of getting stuck forever.
         console.log('Logged out — clearing saved session and generating a fresh QR...')
         if (clearAuthState) await clearAuthState().catch(() => {})
-        setTimeout(startWhatsApp, 3000)
+        setTimeout(() => { if (gen === socketGen) startWhatsApp() }, 3000)
       }
     } else if (connection === 'open') {
       consecutiveFailures = 0
@@ -353,7 +362,7 @@ async function startWhatsApp() {
     }
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', () => { if (gen === socketGen) saveCreds() })
 
   // Track delivery status for messages we send, so we know if WhatsApp's
   // server actually accepted/delivered them (status 2 = SERVER_ACK,
@@ -1503,10 +1512,20 @@ app.get('/qr', requireAdminAuth, (req, res) => {
 
 app.post('/logout', requireAdminAuth, async (req, res) => {
   try {
-    if (sock) await sock.logout().catch(() => {}) // ignore if already disconnected
-    if (clearAuthState) await clearAuthState()
+    // Retire the old socket first: its close event and any pending reconnect
+    // are now ignored, so nothing writes the old session back or races us.
+    socketGen++
+    const old = sock
+    sock = null
     isReady = false
     currentQrDataUrl = null
+    if (old) {
+      await old.logout().catch(() => {}) // ignore if already disconnected
+      try { old.end(undefined) } catch (_) {}
+    }
+    if (clearAuthState) await clearAuthState()
+    // Start a fresh socket right away so a new QR appears in the admin panel.
+    startWhatsApp().catch((err) => console.error('Could not restart WhatsApp after logout:', err.message))
     res.json({ ok: true })
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message })
