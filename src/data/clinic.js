@@ -20,9 +20,10 @@ export const NAP = {
   // the schema only includes "geo" when both are set.
   latitude: null,
   longitude: null,
-  // TODO(client): Google Business Profile URL + Facebook/Instagram/YouTube
-  // links, for schema "sameAs".
-  sameAs: [],
+  // Google Business Profile (Maps) + later Facebook/Instagram/YouTube links,
+  // for schema "sameAs". Place ID ChIJu4A_SwDx7DkRr5cpxegXiMQ; the review
+  // link (/review) is set in vercel.json.
+  sameAs: ['https://www.google.com/maps?cid=14161595316774213551'],
   // As stated on the About page and the clinic logo ("Estd 2010")
   established: 2010,
 }

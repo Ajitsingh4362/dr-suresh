@@ -2,7 +2,7 @@
   "redirects": [
     {
       "source": "/review",
-      "destination": "https://www.google.com/maps/search/?api=1&query=Usha%20Multi%20Speciality%20Dental%20Clinic%20Sitamarhi",
+      "destination": "https://search.google.com/local/writereview?placeid=ChIJu4A_SwDx7DkRr5cpxegXiMQ",
       "permanent": false
     }
   ],
