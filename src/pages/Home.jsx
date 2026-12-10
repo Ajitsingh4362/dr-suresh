@@ -243,7 +243,22 @@ export default function Home() {
 
   useEffect(() => {
     if (ref.current) ref.current.classList.add('page-enter')
-    const timer = setTimeout(() => setShowPopup(true), 3500)
+
+    // Booking popup: desktop only (phones already have the Call | WhatsApp |
+    // Book bar at the bottom, same 768px breakpoint), and at most once every
+    // 7 days per visitor.
+    if (window.matchMedia('(max-width: 768px)').matches) return
+    const POPUP_KEY = 'bookingPopupShownAt'
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+    try {
+      const last = Number(localStorage.getItem(POPUP_KEY)) || 0
+      if (Date.now() - last < WEEK_MS) return
+    } catch (_) { /* storage blocked: just show it */ }
+
+    const timer = setTimeout(() => {
+      setShowPopup(true)
+      try { localStorage.setItem(POPUP_KEY, String(Date.now())) } catch (_) {}
+    }, 3500)
     return () => clearTimeout(timer)
   }, [])
 
