@@ -19,7 +19,7 @@ export default function About() {
     <div ref={ref} style={{ overflowX: 'hidden' }}>
       <SEO
         title="Dr. Suresh Kumar — Dentist in Sitamarhi"
-        description="Meet Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS), the dentists at Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi. Qualifications and care."
+        description="Meet Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS), the dentists at Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi. Qualifications and care."
         path="/about"
         keywords="about Usha Dental Clinic, Dr Suresh Kumar dentist Sitamarhi, Dr Preeti Rajguru dentist Sitamarhi, best dental team Sitamarhi, MDS dentist Bihar"
         jsonLd={[
@@ -48,7 +48,7 @@ export default function About() {
                 Gentle, Modern Dental Care for the Whole Family.
               </p>
               <p style={{ fontSize: '15px', color: 'var(--white)', maxWidth: '480px', lineHeight: '1.8', fontWeight: 300 }}>
-                Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS) lead Usha Multi Speciality Dental Clinic, Sitamarhi.
+                Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS) lead Usha Multi Speciality Dental Clinic, Sitamarhi.
               </p>
             </div>
 

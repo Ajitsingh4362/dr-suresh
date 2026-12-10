@@ -60,7 +60,7 @@ export async function generateInvoicePDF({ patient, invoice, autoPrint = false }
   const tx = margin + 36
   wt('Usha Multi Speciality Dental Clinic', tx, 14, WHITE, 'bold', 14)
   wt('Dr. Suresh Kumar', tx, 20, [220, 195, 140], 'normal', 8.5)
-  wt('Consultant Implantologist, MDS', tx, 26, [180, 160, 120], 'normal', 7.5)
+  wt('Consultant Implantologist, BDS', tx, 26, [180, 160, 120], 'normal', 7.5)
   wt('General Dentistry  \u00B7  Orthodontics  \u00B7  Implants  \u00B7  Root Canal  \u00B7  Pediatric Care', tx, 31.5, [160, 140, 100], 'normal', 7)
   wt('Sitamarhi, Bihar', tx, 37, [140, 120, 90], 'normal', 7)
   wt('INVOICE', W - margin, 13, [199, 166, 106], 'bold', 10, { align: 'right' })
