@@ -615,7 +615,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Mobile/Tablet-only CTA, just above Healing Areas */}
+      {/* Mobile/Tablet-only CTA, just above Our Dental Services */}
       <div className="mobile-book-cta-wrap" style={{ padding: '32px 0', background: 'var(--ivory)', textAlign: 'center' }}>
         <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
       </div>
@@ -624,7 +624,7 @@ export default function Home() {
       <section className="healing-areas-section" style={{ padding: '100px 0', background: 'var(--ivory)', position: 'relative', overflow: 'hidden' }}>
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: '64px' }}>
-            <span className="section-tag">Healing Areas</span>
+            <span className="section-tag">Treatments</span>
             <div className="gold-line center" />
             <h2 className="section-title">Our Dental Services</h2>
             <p className="section-desc" style={{ margin: '0 auto' }}>

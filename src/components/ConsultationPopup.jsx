@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseLazy'
 
 export default function ConsultationPopup({ onClose }) {
-  const [settings, setSettings] = useState({ title: 'Book Your Consultation', subtitle: 'Take the first step towards holistic healing' })
+  const [settings, setSettings] = useState({ title: 'Book Your Consultation', subtitle: 'Get in touch with Usha Multi Speciality Dental Clinic today.' })
 
   useEffect(() => {
     supabase.from('popup_settings').select('*').single().then(({ data }) => {

@@ -21,7 +21,7 @@ export default function BlogPreview() {
           <div>
             <span className="section-tag">From the Blog</span>
             <div className="gold-line" />
-            <h2 className="section-title" style={{ marginBottom: 0 }}>Insights & Healing Wisdom</h2>
+            <h2 className="section-title" style={{ marginBottom: 0 }}>Dental Tips & Clinic News</h2>
           </div>
           <Link to="/blog" className="view-all-link">View All Articles →</Link>
         </div>

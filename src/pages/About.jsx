@@ -208,8 +208,8 @@ export default function About() {
       {/* CTA */}
       <section style={{ background: 'var(--gold)', padding: '80px 0', textAlign: 'center' }}>
         <div className="container">
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 4vw, 46px)', color: 'var(--navy-800)', marginBottom: '16px' }}>Ready to Begin Your Healing Journey?</h2>
-          <p style={{ fontSize: '15px', color: 'rgba(15,39,68,0.7)', marginBottom: '32px' }}>A personalised consultation is the first step toward lasting transformation.</p>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 4vw, 46px)', color: 'var(--navy-800)', marginBottom: '16px' }}>Ready for a Healthier Smile?</h2>
+          <p style={{ fontSize: '15px', color: 'rgba(15,39,68,0.7)', marginBottom: '32px' }}>Book a check-up at our Sitamarhi clinic. We will examine your teeth and explain your treatment options.</p>
           <Link to="/contact"><button style={{ background: 'var(--navy-800)', color: 'var(--white)', border: 'none', padding: '14px 32px', borderRadius: '2px', fontSize: '13px', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', cursor: 'pointer' }}>Book a Consultation</button></Link>
         </div>
       </section>
