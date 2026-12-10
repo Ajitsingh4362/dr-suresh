@@ -5,6 +5,7 @@ import SEO, { dentistSchema, breadcrumbSchema } from '../components/SEO'
 import { trackEvent } from '../lib/analytics'
 import { NAP, OPD_TIMINGS } from '../data/clinic'
 import Icon from '../components/Icon'
+import GoogleReviewCTA from '../components/GoogleReviewCTA'
 
 const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID'
 const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID'
@@ -451,6 +452,7 @@ export default function Contact() {
           </div>
         </div>
       </section>
+      <GoogleReviewCTA />
       <style dangerouslySetInnerHTML={{ __html: `
         /* Autofill detection trick: Chrome & Safari both apply
            :-webkit-autofill the instant a field is autofilled by the

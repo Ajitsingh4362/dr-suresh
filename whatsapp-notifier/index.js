@@ -501,6 +501,9 @@ function isWithinSendingHours() {
 // panel's messages (src/lib/whatsappMessages.js).
 const CLINIC_HI = 'उषा मल्टी स्पेशियलिटी डेंटल क्लिनिक'
 const DOCTOR_HI = 'डॉ. सुरेश कुमार'
+// Short link on the clinic website; vercel.json redirects it to the
+// clinic's Google review page (change the Google link there, not here).
+const GOOGLE_REVIEW_LINK = 'https://www.ushadental.com/review'
 const SIGNATURE_HI = `\n\nसादर,\n${CLINIC_HI}`
 
 // "2026-12-08" -> "8 दिसंबर 2026"
@@ -980,6 +983,9 @@ async function checkFeedbackRequestsAndNotify() {
       `${CLINIC_HI} में पधारने के लिए आपका धन्यवाद।`,
       '',
       `${DOCTOR_HI} के साथ आपका अनुभव कैसा रहा? आपकी राय हमारे लिए बहुत महत्वपूर्ण है — कृपया इसी संदेश का उत्तर देकर हमें बताएँ।`,
+      '',
+      // Sent to every patient (Google forbids asking only happy ones).
+      `यदि आप चाहें, तो Google पर अपना अनुभव साझा करें, इससे अन्य परिवारों को अच्छा दंत उपचार ढूँढने में सहायता मिलती है: ${GOOGLE_REVIEW_LINK}`,
     ])
 
     try {

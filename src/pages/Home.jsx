@@ -6,6 +6,7 @@ import BlogPreview from '../components/BlogPreview'
 import GalleryPreview from '../components/GalleryPreview'
 import ConsultationPopup from '../components/ConsultationPopup'
 import TestimonialsSection from '../components/TestimonialsSection'
+import GoogleReviewCTA from '../components/GoogleReviewCTA'
 import SEO, { dentistSchema, websiteSchema } from '../components/SEO'
 import { SERVICES } from '../data/services'
 import ClinicFacts from '../components/ClinicFacts'
@@ -798,6 +799,7 @@ export default function Home() {
 
       {/* TESTIMONIALS */}
       <TestimonialsSection />
+      <GoogleReviewCTA />
 
       {/* Responsive overrides */}
       <style>{`
