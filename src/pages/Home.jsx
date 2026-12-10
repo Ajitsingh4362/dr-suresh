@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Tilt3D from '../components/Tilt3D'
 import AutoSwipe from '../components/AutoSwipe'
-import Typewriter from '../components/Typewriter'
 import BlogPreview from '../components/BlogPreview'
 import GalleryPreview from '../components/GalleryPreview'
 import ConsultationPopup from '../components/ConsultationPopup'
@@ -267,7 +266,7 @@ export default function Home() {
       <SEO
         title="Best Dentist in Sitamarhi, Bihar"
         alternates={[{ lang: 'hi', path: '/hi' }]}
-        description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar and Dr. Preeti Rajguru (MDS)."
+        description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS)."
         path="/"
         keywords={HOME_KEYWORDS}
         jsonLd={[dentistSchema(), websiteSchema()]}
@@ -306,6 +305,14 @@ export default function Home() {
             textShadow: '0 2px 12px rgba(0,0,0,0.5)',
           }}>
             Dr. Suresh Kumar
+          </div>
+          <div style={{
+            fontSize: 'clamp(10px, 1.2vw, 13px)', color: 'rgba(255,255,255,0.85)',
+            letterSpacing: '1.5px', textTransform: 'uppercase', fontWeight: 600,
+            lineHeight: 1.6, marginTop: '-10px', marginBottom: '18px',
+            textShadow: '0 2px 8px rgba(0,0,0,0.5)',
+          }}>
+            BDS(GDC&amp;Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)
           </div>
           <div style={{
             fontSize: 'clamp(11px, 1.4vw, 15px)', color: 'var(--gold)',
@@ -399,27 +406,34 @@ export default function Home() {
                     letterSpacing: '0.5px',
                     lineHeight: 1.2,
                   }}>
-                    <Typewriter text="Dr. Suresh Kumar" speed={70} loop pauseAfter={5000} />
+                    Dr. Suresh Kumar
+                  </div>
+                  <div style={{
+                    fontSize: '10px', color: '#000000',
+                    letterSpacing: '1px', textTransform: 'uppercase',
+                    marginTop: '4px', fontFamily: 'var(--font-body)', fontWeight: 600, lineHeight: 1.6,
+                  }}>
+                    BDS(GDC&amp;Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)
                   </div>
                   <div style={{
                     fontSize: '10px', color: '#000000',
                     letterSpacing: '2px', textTransform: 'uppercase',
                     marginTop: '4px', fontFamily: 'var(--font-body)', fontWeight: 600,
                   }}>
-                    <Typewriter text="Multi-Speciality Dental Care" speed={40} startDelay={1400} cursor={false} loop pauseAfter={5000} />
+                    Multi-Speciality Dental Care
                   </div>
                   <div style={{
                     fontFamily: 'var(--font-display)', fontSize: '15px', color: '#000000',
                     fontWeight: 600, marginTop: '10px',
                   }}>
-                    <Typewriter text="Dr. Preeti Rajguru" speed={70} startDelay={800} loop pauseAfter={5000} />
+                    Dr. Preeti Rajguru
                   </div>
                   <div style={{
                     fontSize: '10px', color: '#000000',
                     letterSpacing: '2px', textTransform: 'uppercase',
                     marginTop: '4px', fontFamily: 'var(--font-body)', fontWeight: 600,
                   }}>
-                    <Typewriter text="MDS" speed={70} startDelay={2200} cursor={false} loop pauseAfter={5000} />
+                    MDS
                   </div>
                 </div>
               </div>
