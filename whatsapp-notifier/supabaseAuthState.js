@@ -70,10 +70,16 @@ async function useSupabaseAuthState(supabase) {
     return v === MISSING ? null : v
   }
 
+  // Set by clearAll(): this session is being thrown away, so queued and new
+  // writes are dropped instead of being saved (or saved back after the clear).
+  let closed = false
+
   // Queue a DB write behind all earlier ones so they reach Supabase in order.
   function enqueue(label, fn) {
+    if (closed) return writeChain
     writeChain = writeChain.then(async () => {
       for (let attempt = 1; attempt <= 4; attempt++) {
+        if (closed) return
         let error
         try {
           ({ error } = await limited(fn()))
@@ -88,17 +94,32 @@ async function useSupabaseAuthState(supabase) {
     return writeChain
   }
 
+  const toRow = (key, value) => ({
+    key,
+    value: JSON.parse(JSON.stringify(value, BufferJSON.replacer)),
+    updated_at: new Date().toISOString(),
+  })
+
   function writeData(key, value) {
+    if (closed) return writeChain
     cache.set(key, value)
-    const serializable = JSON.parse(JSON.stringify(value, BufferJSON.replacer))
-    return enqueue(key, () =>
-      supabase.from('whatsapp_auth').upsert({ key, value: serializable, updated_at: new Date().toISOString() })
-    )
+    const row = toRow(key, value)
+    return enqueue(key, () => supabase.from('whatsapp_auth').upsert(row))
   }
 
-  function removeData(key) {
-    cache.set(key, MISSING)
-    return enqueue(key, () => supabase.from('whatsapp_auth').delete().eq('key', key))
+  // Many keys at once (Baileys sets hundreds right after linking a phone):
+  // one upsert and one delete per batch instead of one request per key, so
+  // the queue doesn't fall minutes behind and Supabase isn't flooded.
+  const BATCH = 200
+  function writeMany(rows, removed) {
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const part = rows.slice(i, i + BATCH)
+      enqueue(`${part.length} keys`, () => supabase.from('whatsapp_auth').upsert(part))
+    }
+    for (let i = 0; i < removed.length; i += BATCH) {
+      const part = removed.slice(i, i + BATCH)
+      enqueue(`delete ${part.length} keys`, () => supabase.from('whatsapp_auth').delete().in('key', part))
+    }
   }
 
   const creds = (await readData('creds')) || initAuthCreds()
@@ -121,14 +142,23 @@ async function useSupabaseAuthState(supabase) {
           return data
         },
         set: async (data) => {
+          if (closed) return
+          const rows = []
+          const removed = []
           for (const category in data) {
             for (const id in data[category]) {
               const value = data[category][id]
               const key = `${category}-${id}`
-              if (value) writeData(key, value)
-              else removeData(key)
+              if (value) {
+                cache.set(key, value)
+                rows.push(toRow(key, value))
+              } else {
+                cache.set(key, MISSING)
+                removed.push(key)
+              }
             }
           }
+          writeMany(rows, removed)
           // Cache is already updated synchronously above; the DB catches up in order.
         },
       },
@@ -154,9 +184,12 @@ async function useSupabaseAuthState(supabase) {
     // Wait until every queued write has reached Supabase (used on shutdown).
     flush: () => writeChain,
 
+    // Don't wait for a long queue of writes for a session we are deleting:
+    // drop them, let the one in flight finish (bounded by its time limit), then clear.
     clearAll: async () => {
+      closed = true
       cache.clear()
-      await writeChain
+      await Promise.race([writeChain, new Promise((r) => setTimeout(r, DB_TIMEOUT_MS + 2000))])
       // Keep the saved WhatsApp Web version; delete only the session.
       const { error } = await limited(supabase.from('whatsapp_auth').delete().neq('key', 'wa-web-version'))
       if (error) throw new Error(`Could not clear the saved WhatsApp session: ${error.message}`)

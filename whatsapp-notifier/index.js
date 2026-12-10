@@ -296,6 +296,7 @@ function restartWhatsApp(reason) {
   isReady = false
   currentQrDataUrl = null
   consecutiveFailures = 0
+  setWaState('starting')
   if (old) { try { old.end(undefined) } catch (_) {} }
   startWhatsApp()
 }
@@ -1588,6 +1589,7 @@ app.post('/logout', requireAdminAuth, async (req, res) => {
     sock = null
     isReady = false
     currentQrDataUrl = null
+    setWaState('starting')
     if (old) {
       await waitAtMost(old.logout().catch(() => {}), 10000) // ignore if already disconnected
       try { old.end(undefined) } catch (_) {}
