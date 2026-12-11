@@ -62,10 +62,10 @@ export default function Navbar() {
     <>
       <nav style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
-        background: scrolled ? 'rgba(92,26,37,0.97)' : 'rgba(122,35,49,0.88)',
+        background: 'rgba(92,26,37,0.97)', // always the dark maroon (was lighter before scrolling)
         backdropFilter: 'blur(20px)',
         borderBottom: '1px solid rgba(199,166,106,0.3)',
-        boxShadow: scrolled ? '0 4px 20px rgba(92,26,37,0.18)' : 'none',
+        boxShadow: '0 4px 20px rgba(92,26,37,0.18)',
         padding: scrolled ? '10px 0' : '14px 0',
         transition: 'all 0.4s ease',
       }}>
