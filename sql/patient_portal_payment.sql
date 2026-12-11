@@ -15,8 +15,8 @@ create or replace function patient_portal_payment_link(p_token uuid, p_invoice_i
 returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  v_upi_id   constant text := '7255049328-3@ybl';
-  v_payee    constant text := 'Usha Dental Clinic';
+  v_upi_id   constant text := 'ushadentalclinic@oksbi';  -- clinic's Google Pay (Dr Suresh Kumar)
+  v_payee    constant text := 'Dr Suresh Kumar';  -- name on that UPI account
   v_pid uuid := portal_patient_from_token(p_token);
   v_inv patient_invoices%rowtype;
   v_code text;
