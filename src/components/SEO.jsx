@@ -221,7 +221,7 @@ export const DOCTORS = [
     '@id': `${SITE_URL}/about#dr-suresh-kumar`,
     name: 'Dr. Suresh Kumar',
     jobTitle: 'Consultant Implantologist',
-    honorificSuffix: 'BDS',
+    honorificSuffix: 'BDS, PGCOI',
     alumniOf: [
       { '@type': 'CollegeOrUniversity', name: 'Government Dental College and Hospital, Mumbai' },
       { '@type': 'CollegeOrUniversity', name: 'Maulana Azad Institute of Dental Sciences, New Delhi' },
@@ -234,7 +234,11 @@ export const DOCTORS = [
     '@id': `${SITE_URL}/about#dr-preeti-rajguru`,
     name: 'Dr. Preeti Rajguru',
     jobTitle: 'Dentist',
-    honorificSuffix: 'MDS',
+    honorificSuffix: 'BDS, MDS',
+    alumniOf: [
+      { '@type': 'CollegeOrUniversity', name: 'Government Dental College and Hospital, Mumbai' },
+      { '@type': 'CollegeOrUniversity', name: 'Government Dental College and Research Institute, Bengaluru' },
+    ],
     image: `${SITE_URL}/dr-preeti-rajguru.jpg`,
     worksFor: { '@id': `${SITE_URL}/#dentist` },
   },

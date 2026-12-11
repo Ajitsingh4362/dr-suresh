@@ -46,7 +46,7 @@ export default function ServicePage({ slug }) {
   // The question people actually type (or ask an AI assistant), answered in one go
   const quick = {
     q: `Where can I get ${s.name.toLowerCase()} in Sitamarhi?`,
-    a: `At ${NAP.name}, ${NAP.addressOneLine}, by Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS). Call or WhatsApp ${NAP.phoneDisplay} to book; OPD runs Monday to Saturday.`,
+    a: `At ${NAP.name}, ${NAP.addressOneLine}, by Dr. Suresh Kumar (BDS, PGCOI) and Dr. Preeti Rajguru (BDS, MDS). Call or WhatsApp ${NAP.phoneDisplay} to book; OPD runs Monday to Saturday.`,
   }
 
   return (

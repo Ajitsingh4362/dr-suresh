@@ -19,7 +19,7 @@ export default function About() {
     <div ref={ref} style={{ overflowX: 'hidden' }}>
       <SEO
         title="Dr. Suresh Kumar — Dentist in Sitamarhi"
-        description="Meet Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS), the dentists at Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi. Qualifications and care."
+        description="Meet Dr. Suresh Kumar (BDS, PGCOI) and Dr. Preeti Rajguru (BDS, MDS), the dentists at Usha Multi Speciality Dental Clinic, Bhavdepur, Sitamarhi. Qualifications and care."
         path="/about"
         keywords="about Usha Dental Clinic, Dr Suresh Kumar dentist Sitamarhi, Dr Preeti Rajguru dentist Sitamarhi, best dental team Sitamarhi, MDS dentist Bihar"
         jsonLd={[
@@ -48,7 +48,7 @@ export default function About() {
                 Gentle, Modern Dental Care for the Whole Family.
               </p>
               <p style={{ fontSize: '15px', color: 'var(--white)', maxWidth: '480px', lineHeight: '1.8', fontWeight: 300 }}>
-                Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS) lead Usha Multi Speciality Dental Clinic, Sitamarhi.
+                Dr. Suresh Kumar (BDS, PGCOI) and Dr. Preeti Rajguru (BDS, MDS) lead Usha Multi Speciality Dental Clinic, Sitamarhi.
               </p>
             </div>
 
@@ -94,14 +94,14 @@ export default function About() {
                 <img loading="lazy" decoding="async" src="/dr-suresh-kumar.webp" alt="Dr. Suresh Kumar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: '19px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Suresh Kumar</div>
-              <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', lineHeight: '1.6' }}>BDS(GDC&Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)</div>
+              <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px', lineHeight: '1.6' }}>BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)</div>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ width: '160px', height: '160px', borderRadius: '50%', margin: '0 auto 18px', overflow: 'hidden', border: '3px solid var(--gold)' }}>
                 <img loading="lazy" decoding="async" src="/dr-preeti-rajguru.webp" alt="Dr. Preeti Rajguru" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontSize: '19px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Preeti Rajguru</div>
-              <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px' }}>MDS</div>
+              <div style={{ fontSize: '12px', color: 'var(--gold)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px' }}>BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />MDS (Govt. Dental College &amp; Research Institute, Bengaluru)</div>
             </div>
           </div>
         </div>
@@ -119,11 +119,11 @@ export default function About() {
               </div>
               <div style={{ textAlign: 'center', marginBottom: '28px' }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: 'var(--navy-800)', fontWeight: 600 }}>Dr. Suresh Kumar</div>
-                <div style={{ fontSize: '11px', color: 'var(--gold-deep)', letterSpacing: '1.5px', textTransform: 'uppercase', marginTop: '6px', lineHeight: '1.6' }}>BDS(GDC&Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)</div>
+                <div style={{ fontSize: '11px', color: 'var(--gold-deep)', letterSpacing: '1.5px', textTransform: 'uppercase', marginTop: '6px', lineHeight: '1.6' }}>BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)</div>
               </div>
               <div style={{ borderTop: '1px solid rgba(15,39,68,0.1)', paddingTop: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {[
-                  { label: 'Qualification', value: 'BDS (GDC & Hosp, Mumbai), Post GCOI (Maulana Azad D.S., New Delhi)' },
+                  { label: 'Qualification', value: 'BDS (Govt. Dental College & Hospital, Mumbai), PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)' },
                   { label: 'Role', value: 'Consultant Implantologist' },
                   { label: 'Established', value: '2010' },
                   { label: 'Clinic', value: 'Sitamarhi, Bihar' },

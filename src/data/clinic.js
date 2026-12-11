@@ -31,8 +31,8 @@ export const NAP = {
 // Plain facts about the doctors, as listed on the About page. Used by the
 // "Clinic at a glance" section, llms.txt and the Hindi page.
 export const DOCTOR_FACTS = [
-  { name: 'Dr. Suresh Kumar', qualification: 'BDS (Government Dental College & Hospital, Mumbai); Post GCOI (Maulana Azad Institute of Dental Sciences, New Delhi)', role: 'Consultant Implantologist' },
-  { name: 'Dr. Preeti Rajguru', qualification: 'MDS', role: 'Dentist' },
+  { name: 'Dr. Suresh Kumar', qualification: 'BDS (Government Dental College & Hospital, Mumbai); PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)', role: 'Consultant Implantologist' },
+  { name: 'Dr. Preeti Rajguru', qualification: 'BDS (Government Dental College & Hospital, Mumbai); MDS (Government Dental College & Research Institute, Bengaluru)', role: 'Dentist' },
 ]
 
 // OPD timings — shown on the Contact page and used in the schema / llms.txt.

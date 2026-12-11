@@ -267,7 +267,7 @@ export default function Home() {
       <SEO
         title="Best Dentist in Sitamarhi, Bihar"
         alternates={[{ lang: 'hi', path: '/hi' }]}
-        description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar (BDS) and Dr. Preeti Rajguru (MDS)."
+        description="Dental clinic in Bhavdepur, Sitamarhi: root canal, implants, braces, cosmetic & child dentistry by Dr. Suresh Kumar (BDS, PGCOI) and Dr. Preeti Rajguru (BDS, MDS)."
         path="/"
         keywords={HOME_KEYWORDS}
         jsonLd={[dentistSchema(), websiteSchema()]}
@@ -313,7 +313,7 @@ export default function Home() {
             lineHeight: 1.6, marginTop: '-10px', marginBottom: '18px',
             textShadow: '0 2px 8px rgba(0,0,0,0.5)',
           }}>
-            BDS(GDC&amp;Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)
+            BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)
           </div>
           <div style={{
             fontSize: 'clamp(11px, 1.4vw, 15px)', color: 'var(--gold)',
@@ -334,7 +334,7 @@ export default function Home() {
             letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 600,
             marginBottom: '32px', textShadow: '0 2px 8px rgba(0,0,0,0.5)',
           }}>
-            MDS
+            BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />MDS (Govt. Dental College &amp; Research Institute, Bengaluru)
           </div>
           <Link to="/contact"><button className="btn-primary cta-pulse">Book Your Appointment</button></Link>
         </div>
@@ -414,7 +414,7 @@ export default function Home() {
                     letterSpacing: '1px', textTransform: 'uppercase',
                     marginTop: '4px', fontFamily: 'var(--font-body)', fontWeight: 600, lineHeight: 1.6,
                   }}>
-                    BDS(GDC&amp;Hosp,Mumbai)<br />Post GCOI-(Maulana Azad D S New Delhi)
+                    BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)
                   </div>
                   <div style={{
                     fontSize: '10px', color: '#000000',
@@ -434,7 +434,7 @@ export default function Home() {
                     letterSpacing: '2px', textTransform: 'uppercase',
                     marginTop: '4px', fontFamily: 'var(--font-body)', fontWeight: 600,
                   }}>
-                    MDS
+                    BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />MDS (Govt. Dental College &amp; Research Institute, Bengaluru)
                   </div>
                 </div>
               </div>
@@ -592,8 +592,8 @@ export default function Home() {
             padding: '4px 4px 16px', maxWidth: '640px', margin: '0 auto',
           }}>
             {[
-              { photo: '/dr-suresh-kumar.webp', name: 'Dr. Suresh Kumar', qual: ['BDS(GDC&Hosp,Mumbai)', 'Post GCOI-(Maulana Azad D S New Delhi)'] },
-              { photo: '/dr-preeti-rajguru.webp', name: 'Dr. Preeti Rajguru', qual: ['MDS'] },
+              { photo: '/dr-suresh-kumar.webp', name: 'Dr. Suresh Kumar', qual: ['BDS (Govt. Dental College & Hospital, Mumbai)', 'PGCOI (Maulana Azad Institute of Dental Sciences, New Delhi)'] },
+              { photo: '/dr-preeti-rajguru.webp', name: 'Dr. Preeti Rajguru', qual: ['BDS (Govt. Dental College & Hospital, Mumbai)', 'MDS (Govt. Dental College & Research Institute, Bengaluru)'] },
             ].map((d, i) => (
               <div key={i} style={{
                 flex: '0 0 260px', scrollSnapAlign: 'center', textAlign: 'center',
