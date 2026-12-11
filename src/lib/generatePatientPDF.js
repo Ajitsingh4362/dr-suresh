@@ -7,42 +7,10 @@
 // Text is English only: jsPDF's built-in fonts can't shape Hindi (matras
 // and conjuncts would print broken).
 
-const INDIGO = [57, 63, 151]
-const TEAL = [29, 107, 101]
-const GOLD = [226, 167, 46]
-const INK = [31, 35, 64]
-const MUTED = [95, 100, 120]
-const LINE = [170, 176, 196]
-const WHITE = [255, 255, 255]
-const TINT = [238, 246, 245]
-
-const DOCTORS = [
-  {
-    name: 'Dr. Suresh Kumar',
-    degree: 'BDS, PGCOI (Oral Implantology)',
-    lines: [
-      'BDS (Govt. Dental College & Hospital, Mumbai)',
-      'Post Graduate in Oral Implantology',
-      '(Maulana Azad Institute of Dental Sciences, New Delhi)',
-      'Former Dental Surgeon (St. George Hospital, Mumbai)',
-    ],
-  },
-  {
-    name: 'Dr. Preeti Rajguru',
-    degree: 'BDS, MDS (Master of Dental Surgery)',
-    lines: [
-      'MDS (Govt. Dental College & Research Institute, Bengaluru)',
-      'BDS (Govt. Dental College & Hospital, Mumbai)',
-      'Ex-Resident (YCM, Pune)',
-    ],
-  },
-]
-
-const ADDRESS = 'Mata Vaishno Mandir Road, Bhavdepur Chowk (near Shankar Mandir), Sitamarhi - 843302, Bihar'
-const PHONE_1 = '06226-796512'
-const PHONE_2 = '89873 67274'
-const EMAIL = 'ushadentalclinic@gmail.com'
-const SITE = 'www.ushadental.com'
+import {
+  W, H, M, FOOT_TOP, INDIGO, TEAL, GOLD, INK, MUTED, LINE, WHITE, TINT,
+  fmtDate, loadJsPDF, loadLogo, drawer, drawHeader, drawFooter, drawPortalStrip,
+} from './pdfLetterhead'
 
 const ADVICE = [
   'After extraction: keep the gauze pressed for 30-45 minutes. No rinsing, spitting or drinking with a straw for 24 hours.',
@@ -54,57 +22,16 @@ const ADVICE = [
 const SERVICES = ['Dental Implant', 'Root Canal', 'Crowns & Bridges', 'Cosmetic Dentistry', 'Braces & Aligners',
   'Teeth Whitening', 'Scaling & Polishing', 'Pediatric Dentistry', 'Oral Surgery']
 
-const fmtDate = (d, opts = { day: '2-digit', month: 'short', year: 'numeric' }) =>
-  d ? new Date(d).toLocaleDateString('en-IN', opts) : ''
-
-async function loadImage(url) {
-  try {
-    const blob = await (await fetch(url)).blob()
-    return await new Promise((res) => {
-      const r = new FileReader()
-      r.onload = () => res(r.result)
-      r.readAsDataURL(blob)
-    })
-  } catch (_) {
-    return null
-  }
-}
-
 export async function generatePatientPDF({ patient, medical, consultations, autoPrint = false }) {
-  if (!window.jspdf) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement('script')
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-      script.onload = resolve
-      script.onerror = reject
-      document.head.appendChild(script)
-    })
-  }
-
-  const { jsPDF } = window.jspdf
+  const jsPDF = await loadJsPDF()
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const W = 210, H = 297, M = 12
-  const FOOT_TOP = H - 17 // the indigo footer band starts here
 
   medical = medical || {}
   const visits = [...(consultations || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
   const latest = visits[0] || null
 
   // ─── drawing helpers ───────────────────────────────────
-  const font = (style, size) => { doc.setFont('helvetica', style); doc.setFontSize(size) }
-  const text = (s, x, y, color, style, size, opts = {}) => {
-    if (s === undefined || s === null || s === '') return
-    doc.setTextColor(...color); font(style, size); doc.text(String(s), x, y, opts)
-  }
-  const wrap = (s, x, y, w, color, style, size, lh) => {
-    if (!s) return y
-    doc.setTextColor(...color); font(style, size)
-    const lines = doc.splitTextToSize(String(s), w)
-    doc.text(lines, x, y)
-    return y + lines.length * lh
-  }
-  const fill = (x, y, w, h, c) => { doc.setFillColor(...c); doc.rect(x, y, w, h, 'F') }
-  const line = (x1, y1, x2, y2, c = LINE, w = 0.25) => { doc.setDrawColor(...c); doc.setLineWidth(w); doc.line(x1, y1, x2, y2) }
+  const { font, text, wrap, fill, line } = drawer(doc)
   // A label followed by its value on a dotted-free underline, like the pad
   const field = (label, value, x, y, w) => {
     text(label, x, y, TEAL, 'normal', 9)
@@ -118,68 +45,12 @@ export async function generatePatientPDF({ patient, medical, consultations, auto
     }
   }
 
-  const logo = await loadImage('/usha-pad-logo.jpg')
-
-  // ─── header (every page) ───────────────────────────────
-  const header = (compact) => {
-    if (logo) doc.addImage(logo, 'JPEG', M, 7, compact ? 20 : 30, compact ? 20 : 30)
-    const cx = compact ? 118 : 123
-    if (compact) {
-      text('USHA MULTI SPECIALITY DENTAL CLINIC', cx, 17, INDIGO, 'bold', 15, { align: 'center' })
-      text('Sitamarhi, Bihar  |  ' + PHONE_1 + '  |  ' + PHONE_2, cx, 23, MUTED, 'normal', 8.5, { align: 'center' })
-      line(M, 30, W - M, 30, INDIGO, 0.5)
-      return 36
-    }
-    text('USHA MULTI SPECIALITY', cx, 17, INDIGO, 'bold', 21, { align: 'center' })
-    text('DENTAL CLINIC', cx, 28, INDIGO, 'bold', 25, { align: 'center' })
-    text('Estd. 2010  ·  Sitamarhi, Bihar', cx, 34.5, TEAL, 'bold', 9, { align: 'center' })
-    // tagline pill
-    doc.setFillColor(...INDIGO); doc.roundedRect(M, 39, W - 2 * M, 6.5, 3.2, 3.2, 'F')
-    text('PAIN-FREE DENTAL CARE  |  DENTAL IMPLANTS  |  FAMILY DENTISTRY  |  COSMETIC DENTISTRY', W / 2, 43.4, WHITE, 'bold', 8.5, { align: 'center' })
-    return 49
-  }
-
-  const footer = () => {
-    fill(0, FOOT_TOP, W, H - FOOT_TOP, INDIGO)
-    text('BOOK APPOINTMENT', M, FOOT_TOP + 6, WHITE, 'bold', 8.5)
-    text(PHONE_1 + '   ·   ' + PHONE_2 + ' (WhatsApp)', M, FOOT_TOP + 11.5, [255, 215, 122], 'bold', 9)
-    text('STERILIZED INSTRUMENTS', 104, FOOT_TOP + 6, WHITE, 'bold', 8.5, { align: 'center' })
-    text('Digital X-Ray · Safe & Hygienic', 104, FOOT_TOP + 11.5, WHITE, 'normal', 8.5, { align: 'center' })
-    doc.setTextColor(...WHITE); font('bold', 9)
-    doc.textWithLink(SITE, W - M - doc.getTextWidth(SITE), FOOT_TOP + 6, { url: 'https://www.ushadental.com' })
-    text('Confidential · for medical use only', W - M, FOOT_TOP + 11.5, WHITE, 'normal', 7.5, { align: 'right' })
-  }
+  const logo = await loadLogo()
+  const header = (compact) => drawHeader(doc, logo, compact)
+  const footer = () => drawFooter(doc)
 
   // ─── PAGE 1: the pad ───────────────────────────────────
   let y = header(false)
-
-  // Doctors, two columns with a divider
-  const colW = (W - 2 * M - 46) / 2
-  DOCTORS.forEach((d, i) => {
-    const x = M + i * (colW + 4)
-    let dy = y + 5
-    text(d.name, x, dy, INDIGO, 'bold', 13); dy += 4.6
-    text(d.degree, x, dy, TEAL, 'bold', 8); dy += 4
-    d.lines.forEach((l) => {
-      doc.setTextColor(...MUTED); font('normal', 7.2)
-      doc.splitTextToSize(l, colW - 3).forEach((part) => { doc.text(part, x, dy); dy += 3.4 })
-    })
-  })
-  line(M + colW + 1, y + 1, M + colW + 1, y + 25, INDIGO, 0.4)
-  // contact box
-  const bx = W - M - 42
-  doc.setDrawColor(...TEAL); doc.setLineWidth(0.4); doc.roundedRect(bx, y + 1, 42, 24, 2, 2, 'S')
-  text('Call', bx + 3, y + 6, MUTED, 'normal', 7)
-  text(PHONE_1, bx + 3, y + 10, INK, 'bold', 9)
-  text('WhatsApp', bx + 3, y + 14.5, MUTED, 'normal', 7)
-  text(PHONE_2, bx + 3, y + 18.5, INK, 'bold', 9)
-  text(EMAIL, bx + 3, y + 22.5, TEAL, 'normal', 6.4)
-  y += 28
-  line(M, y, W - M, y, INDIGO, 0.4)
-  text(ADDRESS, W / 2, y + 4.6, INDIGO, 'bold', 8.5, { align: 'center' })
-  y += 7
-  line(M, y, W - M, y, INDIGO, 0.4)
-  y += 3
 
   // Patient box
   const pbH = 30
@@ -199,22 +70,7 @@ export async function generatePatientPDF({ patient, medical, consultations, auto
   field('Address :', patient.address, ix + iw * 0.54, y + 25, iw * 0.46)
   y += pbH + 2
   // Patient portal login, so the patient can see reports and bills online
-  if (patient.patient_code) {
-    const pw = String(patient.phone || '').replace(/\D/g, '').slice(-4)
-    doc.setFillColor(...TINT); doc.setDrawColor(...TEAL); doc.setLineWidth(0.3)
-    doc.roundedRect(M, y, W - 2 * M, 8, 2, 2, 'FD')
-    let lx = M + 4
-    const pair = (k, v) => {
-      text(k, lx, y + 5.3, TEAL, 'normal', 8.5); font('normal', 8.5); lx += doc.getTextWidth(k) + 1.5
-      text(v, lx, y + 5.3, INK, 'bold', 10); font('bold', 10); lx += doc.getTextWidth(v) + 7
-    }
-    pair('Patient ID:', patient.patient_code)
-    if (pw.length === 4) pair('Password:', pw)
-    text('View your reports online:', W - M - 4 - (font('bold', 8.5), doc.getTextWidth(SITE + '/patient-login')) - 1.5, y + 5.3, MUTED, 'normal', 8, { align: 'right' })
-    doc.setTextColor(...INDIGO); font('bold', 8.5)
-    doc.textWithLink(SITE + '/patient-login', W - M - 4 - doc.getTextWidth(SITE + '/patient-login'), y + 5.3, { url: 'https://www.ushadental.com/patient-login' })
-    y += 10
-  }
+  y = drawPortalStrip(doc, patient, y)
 
   // Body: left notes column | right Rx
   const bodyTop = y + 3

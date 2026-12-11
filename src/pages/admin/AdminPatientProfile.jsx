@@ -818,7 +818,7 @@ export default function AdminPatientProfile() {
   async function downloadInvoice(inv) {
     setInvoicePdfLoading(inv.id)
     try {
-      await generateInvoicePDF({ patient, invoice: inv })
+      await generateInvoicePDF({ patient, invoice: inv, payments: payments[inv.id] || [] })
     } catch (e) {
       alert('Could not generate invoice PDF: ' + e.message)
     }
