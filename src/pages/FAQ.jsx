@@ -131,7 +131,7 @@ export default function FAQPage() {
           <p style={{ fontSize: '15px', color: 'var(--text-muted)', maxWidth: '520px', lineHeight: 1.85, fontFamily: 'var(--font-body)', fontWeight: 300, margin: '0 0 32px' }}>
             Everything you need to know about our treatments, appointments, and clinic policies.
           </p>
-          <Link to="/contact" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', background: 'linear-gradient(135deg, var(--gold-light), var(--gold) 60%, var(--gold-deep))', color: 'var(--navy-900)', borderRadius: '2px', fontSize: '12px', fontWeight: 600, fontFamily: 'var(--font-body)', textDecoration: 'none', letterSpacing: '1px', textTransform: 'uppercase' }}>
+          <Link to="/contact#book" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 28px', background: 'linear-gradient(135deg, var(--gold-light), var(--gold) 60%, var(--gold-deep))', color: 'var(--navy-900)', borderRadius: '2px', fontSize: '12px', fontWeight: 600, fontFamily: 'var(--font-body)', textDecoration: 'none', letterSpacing: '1px', textTransform: 'uppercase' }}>
             Still have questions? Book a consultation →
           </Link>
         </div>
@@ -172,7 +172,7 @@ export default function FAQPage() {
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', fontFamily: 'var(--font-body)', fontWeight: 300, margin: '0 0 28px' }}>
               Call us to schedule your appointment.
             </p>
-            <Link to="/contact" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '13px 32px', background: 'linear-gradient(135deg, var(--gold-light), var(--gold) 60%, var(--gold-deep))', color: 'var(--navy-900)', borderRadius: '2px', fontSize: '12px', fontWeight: 600, fontFamily: 'var(--font-body)', textDecoration: 'none', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <Link to="/contact#book" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '13px 32px', background: 'linear-gradient(135deg, var(--gold-light), var(--gold) 60%, var(--gold-deep))', color: 'var(--navy-900)', borderRadius: '2px', fontSize: '12px', fontWeight: 600, fontFamily: 'var(--font-body)', textDecoration: 'none', letterSpacing: '1px', textTransform: 'uppercase' }}>
               Book a Consultation →
             </Link>
           </div>

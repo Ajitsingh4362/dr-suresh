@@ -301,7 +301,7 @@ export default function Contact() {
             {/* Form — a real <form> element (not a div) so browser/phone
                 autofill engines (Chrome, Android Autofill, Safari) recognise
                 and reliably fill it, instead of guessing at loose divs. */}
-            <form ref={formElRef} onSubmit={handleSubmit} noValidate className="contact-form-col" style={{ background: 'var(--white)', padding: '40px', borderRadius: '4px', border: '1px solid rgba(199,166,106,0.2)', boxShadow: 'var(--shadow-md)', minWidth: 0, position: 'relative', overflow: 'hidden' }}>
+            <form id="book" ref={formElRef} onSubmit={handleSubmit} noValidate className="contact-form-col" style={{ scrollMarginTop: '90px', background: 'var(--white)', padding: '40px', borderRadius: '4px', border: '1px solid rgba(199,166,106,0.2)', boxShadow: 'var(--shadow-md)', minWidth: 0, position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'var(--gold)' }} />
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '28px', color: 'var(--navy-800)', marginBottom: '6px' }}>Book an Appointment</h3>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '28px' }}>We will reach out within 24 hours to confirm your appointment.</p>

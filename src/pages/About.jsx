@@ -137,7 +137,7 @@ export default function About() {
                 ))}
               </div>
               <div style={{ marginTop: '28px' }}>
-                <Link to="/contact"><button className="btn-primary cta-pulse" style={{ width: "100%", justifyContent: "center" }}>Book Appointment</button></Link>
+                <Link to="/contact#book"><button className="btn-primary cta-pulse" style={{ width: "100%", justifyContent: "center" }}>Book Appointment</button></Link>
               </div>
             </div>
 
@@ -210,7 +210,7 @@ export default function About() {
         <div className="container">
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 4vw, 46px)', color: 'var(--navy-800)', marginBottom: '16px' }}>Ready for a Healthier Smile?</h2>
           <p style={{ fontSize: '15px', color: 'rgba(15,39,68,0.7)', marginBottom: '32px' }}>Book a check-up at our Sitamarhi clinic. We will examine your teeth and explain your treatment options.</p>
-          <Link to="/contact"><button style={{ background: 'var(--navy-800)', color: 'var(--white)', border: 'none', padding: '14px 32px', borderRadius: '2px', fontSize: '13px', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', cursor: 'pointer' }}>Book a Consultation</button></Link>
+          <Link to="/contact#book"><button style={{ background: 'var(--navy-800)', color: 'var(--white)', border: 'none', padding: '14px 32px', borderRadius: '2px', fontSize: '13px', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', cursor: 'pointer' }}>Book a Consultation</button></Link>
         </div>
       </section>
     </div>

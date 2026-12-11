@@ -26,13 +26,19 @@ export default function Navbar() {
   useEffect(() => {
     setMenuOpen(false)
     if (location.hash) {
-      // Give the new page a moment to render before we look for the anchor.
+      // Jump straight to the anchor (e.g. /contact#book -> the booking form),
+      // without first showing the top of the page. The page may still be
+      // loading (lazy route), so look for the anchor for up to 3 seconds.
       const id = location.hash.slice(1)
-      const timer = setTimeout(() => {
+      let tries = 0
+      let timer
+      const find = () => {
         const el = document.getElementById(id)
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' })
+        else if (++tries < 60) timer = setTimeout(find, 50)
         else window.scrollTo(0, 0)
-      }, 80)
+      }
+      find()
       return () => clearTimeout(timer)
     }
     window.scrollTo(0, 0)
@@ -111,7 +117,7 @@ export default function Navbar() {
               })}>
               {portalLink.label}
             </NavLink>
-            <NavLink to="/contact">
+            <NavLink to="/contact#book">
               <button className="btn-primary cta-pulse" style={{ padding: "10px 20px", fontSize: "11px" }}>
                 Book Consultation
               </button>
@@ -169,7 +175,7 @@ export default function Navbar() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
             {portalLink.label}
           </NavLink>
-          <NavLink to="/contact" style={{ display: 'block' }}>
+          <NavLink to="/contact#book" style={{ display: 'block' }}>
             <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Book Consultation</button>
           </NavLink>
           <a href="tel:+918987367274" className="mnav-call">Call +91 89873 67274</a>

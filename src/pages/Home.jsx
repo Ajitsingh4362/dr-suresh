@@ -339,7 +339,7 @@ export default function Home() {
           }}>
             BDS (Govt. Dental College &amp; Hospital, Mumbai)<br />MDS (Govt. Dental College &amp; Research Institute, Bengaluru)
           </div>
-          <Link to="/contact"><button className="btn-primary cta-pulse">Book Your Appointment</button></Link>
+          <Link to="/contact#book"><button className="btn-primary cta-pulse">Book Your Appointment</button></Link>
         </div>
       </section>
 
@@ -480,7 +480,7 @@ export default function Home() {
               </p>
 
               <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '48px' }}>
-                <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
+                <Link to="/contact#book"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
                 <Link to="/specializations"><button className="btn-outline-dark">Our Services</button></Link>
               </div>
 
@@ -621,7 +621,7 @@ export default function Home() {
 
       {/* Mobile/Tablet-only CTA, just above Our Dental Services */}
       <div className="mobile-book-cta-wrap" style={{ padding: '32px 0', background: 'var(--ivory)', textAlign: 'center' }}>
-        <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
+        <Link to="/contact#book"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
       </div>
 
       {/* SPECIALIZATIONS PREVIEW */}
@@ -676,7 +676,7 @@ export default function Home() {
 
           <div style={{ textAlign: 'center', marginTop: '48px', display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/specializations"><button className="btn-outline-dark">Explore All Specializations</button></Link>
-            <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
+            <Link to="/contact#book"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
           </div>
           <p style={{ textAlign: 'center', marginTop: '28px', fontSize: '13px', lineHeight: '2.1', color: 'var(--text-muted)' }}>
             {SERVICES.map((sv, i) => (
@@ -697,7 +697,7 @@ export default function Home() {
               <p style={{ fontSize: '15px', color: 'var(--text-muted)', lineHeight: '1.85', marginBottom: '32px', fontWeight: 300 }}>
                 A multi-speciality clinic in Sitamarhi focused on painless procedures, modern technology, and care for every member of the family.
               </p>
-              <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
+              <Link to="/contact#book"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px' }}>
               {WHY.map((w, i) => (
@@ -762,7 +762,7 @@ export default function Home() {
             Book a check-up today and let our team find the right treatment plan for you.
           </p>
           <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link to="/contact">
+            <Link to="/contact#book">
               <button className="cta-pulse" style={{ background: 'var(--navy-800)', color: 'var(--white)', border: 'none', padding: '14px 32px', borderRadius: '2px', fontSize: '13px', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', cursor: 'pointer', transition: 'var(--transition)' }}
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--navy-700)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'var(--navy-800)'}>
@@ -792,7 +792,7 @@ export default function Home() {
           </div>
           <Tilt3D image="/clinic-banner-2.webp" alt="Usha Multi Speciality Dental Clinic" />
           <div className="mobile-book-cta-wrap" style={{ padding: '32px 0 0', background: 'transparent', textAlign: 'center' }}>
-            <Link to="/contact"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
+            <Link to="/contact#book"><button className="btn-primary cta-pulse">Book an Appointment</button></Link>
           </div>
         </div>
       </section>

@@ -18,7 +18,7 @@ export default function MobileActionBar() {
         <Icon name="whatsapp" size={22} />
         WhatsApp
       </a>
-      <Link to="/contact" className="ab-book">
+      <Link to="/contact#book" className="ab-book">
         <Icon name="calendar" size={22} />
         Book
       </Link>

@@ -68,7 +68,7 @@ export default function HindiHome() {
           <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', marginTop: 'var(--space-6)' }} data-track-location="hindi_page">
             <a href={`tel:${NAP.phoneE164}`} className="btn-primary btn-lg"><Icon name="phone" size={18} />कॉल करें</a>
             <a href={`https://wa.me/${NAP.whatsapp}?text=${wa}`} target="_blank" rel="noopener noreferrer" className="btn-whatsapp btn-lg"><Icon name="whatsapp" size={18} />व्हाट्सऐप करें</a>
-            <Link to="/contact" className="btn-outline-dark btn-lg"><Icon name="calendar" size={18} />ऑनलाइन बुक करें</Link>
+            <Link to="/contact#book" className="btn-outline-dark btn-lg"><Icon name="calendar" size={18} />ऑनलाइन बुक करें</Link>
           </div>
         </div>
       </section>

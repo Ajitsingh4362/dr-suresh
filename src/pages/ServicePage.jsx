@@ -128,7 +128,7 @@ export default function ServicePage({ slug }) {
           <div style={{ background: 'var(--ivory)', border: '1px solid rgba(199,166,106,0.25)', borderRadius: '8px', padding: '32px' }}>
             <h2 style={{ ...h2, fontSize: '24px' }}>Book {s.name.toLowerCase()} in Sitamarhi</h2>
             <p style={para}>
-              {NAP.name}, {NAP.addressOneLine}. Call or WhatsApp {NAP.phoneDisplay}, or <Link to="/contact" style={{ color: 'var(--gold-deep)', fontWeight: 600 }}>book an appointment online</Link>. OPD timings are listed on the <Link to="/contact" style={{ color: 'var(--gold-deep)' }}>Contact page</Link>.
+              {NAP.name}, {NAP.addressOneLine}. Call or WhatsApp {NAP.phoneDisplay}, or <Link to="/contact#book" style={{ color: 'var(--gold-deep)', fontWeight: 600 }}>book an appointment online</Link>. OPD timings are listed on the <Link to="/contact" style={{ color: 'var(--gold-deep)' }}>Contact page</Link>.
             </p>
             <CallWhatsApp name={s.name} location="service_page_bottom" />
           </div>
