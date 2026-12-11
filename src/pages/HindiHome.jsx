@@ -7,7 +7,7 @@ import { NAP, OPD_TIMINGS } from '../data/clinic'
 // Hindi, e.g. "सीतामढ़ी में दांत का डॉक्टर". Facts only; treatment links go
 // to the detailed English pages.
 
-const ADDRESS_HI = 'भवदेपुर चौक के पास, शिव मंदिर, माता वैष्णो मंदिर रोड, भवदेपुर, सीतामढ़ी, बिहार 843302'
+const ADDRESS_HI = 'माता वैष्णो मंदिर रोड, भवदेपुर चौक (शंकर मंदिर के नजदीक), सीतामढ़ी - 843302 (बिहार)'
 
 const TREATMENTS_HI = [
   { hi: 'रूट कैनाल ट्रीटमेंट (RCT)', text: 'संक्रमित या दर्द वाले दांत को निकाले बिना बचाने का इलाज।', to: '/root-canal-treatment-sitamarhi' },

@@ -12,7 +12,7 @@ const CAT_COLORS = {
 const DEFAULT_FAQS = [
   // General
   { id: 'd1', category: 'General', question: 'What services does Usha Multi Speciality Dental Clinic offer?', answer: 'We offer general dentistry, cosmetic dentistry, orthodontics (braces), dental implants, root canal treatment, pediatric dentistry, and emergency dental care — all under one roof.', visible: true },
-  { id: 'd9', category: 'General', question: 'Where is Usha Multi Speciality Dental Clinic located?', answer: 'We\u2019re located near Bhawdepur Chowk, Shiv Mandir, Mata Vaishno Mandir Road, Bhavdepur, Sitamarhi \u2013 843302, Bihar. See our Contact page for directions and a map.', visible: true },
+  { id: 'd9', category: 'General', question: 'Where is Usha Multi Speciality Dental Clinic located?', answer: 'We\u2019re located on Mata Vaishno Mandir Road, Bhavdepur Chowk (near Shankar Mandir), Sitamarhi \u2013 843302, Bihar. See our Contact page for directions and a map.', visible: true },
   { id: 'd10', category: 'General', question: 'Is Usha Multi Speciality Dental Clinic good for a first-time dental visit?', answer: 'Yes \u2014 many of our patients are visiting a dentist for the first time. We start with a relaxed consultation and explain every step before any treatment.', visible: true },
   { id: 'd11', category: 'General', question: 'What hygiene and safety standards does the clinic follow?', answer: 'We follow standard sterilisation protocols for all instruments, use single-use disposables where applicable, and maintain a clean, well-equipped clinic environment for every patient.', visible: true },
   // Treatments

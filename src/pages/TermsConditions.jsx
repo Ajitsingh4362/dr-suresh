@@ -72,7 +72,7 @@ export default function TermsConditions() {
           <Section title="11. Contact Us">
             <p>
               Usha Multi Speciality Dental Clinic<br />
-              Near Bhawdepur Chowk, Shiv Mandir, Mata Vaishno Mandir Road, Bhavdepur, Sitamarhi - 843302, Bihar<br />
+              Mata Vaishno Mandir Road, Bhavdepur Chowk (near Shankar Mandir), Sitamarhi - 843302, Bihar<br />
               Phone/WhatsApp: +91 89873 67274
             </p>
           </Section>

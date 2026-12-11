@@ -3,7 +3,7 @@
 // exactly (Google compares them with the Google Business Profile).
 export const NAP = {
   name: 'Usha Multi Speciality Dental Clinic',
-  street: 'Near Bhawdepur Chowk, Shiv Mandir, Mata Vaishno Mandir Road, Bhavdepur',
+  street: 'Mata Vaishno Mandir Road, Bhavdepur Chowk (near Shankar Mandir)', // as printed on the clinic's prescription pad
   locality: 'Sitamarhi',
   region: 'Bihar',
   postalCode: '843302',

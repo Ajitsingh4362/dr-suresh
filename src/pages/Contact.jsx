@@ -193,7 +193,7 @@ export default function Contact() {
     <div ref={ref} style={{ overflowX: 'hidden' }}>
       <SEO
         title="Contact & Book Appointment, Sitamarhi"
-        description="Usha Multi Speciality Dental Clinic, near Bhawdepur Chowk, Sitamarhi 843302. Call/WhatsApp +91 89873 67274, see OPD timings and map, or book online."
+        description="Usha Multi Speciality Dental Clinic, Bhavdepur Chowk (near Shankar Mandir), Sitamarhi 843302. Call/WhatsApp +91 89873 67274, see OPD timings and map, or book online."
         path="/contact"
         keywords="dentist near me Sitamarhi, dental clinic Bhavdepur, book dentist appointment Sitamarhi, Usha Dental Clinic address, Usha Dental Clinic phone number"
         jsonLd={[
