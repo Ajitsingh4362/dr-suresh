@@ -66,7 +66,7 @@ export default function Navbar() {
         backdropFilter: 'blur(20px)',
         borderBottom: '1px solid rgba(199,166,106,0.3)',
         boxShadow: '0 4px 20px rgba(92,26,37,0.18)',
-        padding: scrolled ? '10px 0' : '14px 0',
+        padding: '8px 0', // slim header: 60px logo + 8px top/bottom = 76px
         transition: 'all 0.4s ease',
       }}>
         <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -77,7 +77,7 @@ export default function Navbar() {
               src="/usha-dental-logo-160.webp" width="150" height="160"
               alt="Usha Multi Speciality Dental Clinic"
               style={{
-                height: scrolled ? '62px' : '76px',
+                height: '60px',
                 width: 'auto',
                 transition: 'height 0.4s ease',
                 objectFit: 'contain',

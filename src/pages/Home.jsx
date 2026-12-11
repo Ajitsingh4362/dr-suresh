@@ -279,7 +279,7 @@ export default function Home() {
       <div ref={ref} style={{ overflowX: 'hidden' }}>
 
       {/* INTRO VIDEO — full-width, with overlay text */}
-      <section className="intro-video-section" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000', paddingTop: '100px' }}>
+      <section className="intro-video-section" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000', paddingTop: '76px' }}>
         {/* The video file is attached only after the page has shown (effect
             below) and skipped on Data Saver / 2G, so it never slows the
             first screen on a slow mobile connection. */}
@@ -298,7 +298,7 @@ export default function Home() {
           background: 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.55) 100%)',
         }} />
         <div style={{
-          position: 'absolute', top: '100px', left: 0, right: 0, bottom: 0,
+          position: 'absolute', top: '76px', left: 0, right: 0, bottom: 0,
           display: 'flex', flexDirection: 'column',
           alignItems: 'flex-start', justifyContent: 'center',
           textAlign: 'left', padding: '24px 6vw',
@@ -808,11 +808,10 @@ export default function Home() {
       <style>{`
         .intro-video-section { height: calc(85vh + 100px); min-height: 620px; max-height: 860px; }
         /* Phones: no intro video section at all; the clinic banner comes
-           first, pushed below the fixed navbar (the video section used to
-           take that 100px). */
+           first, pushed below the fixed navbar (76px tall). */
         @media (max-width: 768px) {
           .intro-video-section { display: none; }
-          .top-banner-section { padding-top: 100px; }
+          .top-banner-section { padding-top: 76px; }
         }
         @media (max-width: 900px) {
           .intro-video-section { height: calc(70vh + 100px); min-height: 540px; }
