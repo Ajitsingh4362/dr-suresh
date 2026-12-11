@@ -300,14 +300,14 @@ export default function Home() {
           alignItems: 'flex-start', justifyContent: 'center',
           textAlign: 'left', padding: '24px 6vw',
         }}>
-          <div style={{
+          <div className="hero-doc" style={{
             fontFamily: 'var(--font-display)', fontSize: 'clamp(24px, 4vw, 44px)',
             fontWeight: 700, color: '#ffffff', lineHeight: 1.2, marginBottom: '18px',
             textShadow: '0 2px 12px rgba(0,0,0,0.5)',
           }}>
             Dr. Suresh Kumar
           </div>
-          <div style={{
+          <div className="hero-doc" style={{
             fontSize: 'clamp(10px, 1.2vw, 13px)', color: 'rgba(255,255,255,0.85)',
             letterSpacing: '1.5px', textTransform: 'uppercase', fontWeight: 600,
             lineHeight: 1.6, marginTop: '-10px', marginBottom: '18px',
@@ -322,14 +322,14 @@ export default function Home() {
           }}>
             Multi-Speciality Dental Care
           </div>
-          <div style={{
+          <div className="hero-doc" style={{
             fontFamily: 'var(--font-display)', fontSize: 'clamp(16px, 2.2vw, 24px)',
             fontWeight: 600, color: '#ffffff', marginBottom: '4px',
             textShadow: '0 2px 10px rgba(0,0,0,0.5)',
           }}>
             Dr. Preeti Rajguru
           </div>
-          <div style={{
+          <div className="hero-doc" style={{
             fontSize: 'clamp(10px, 1.2vw, 13px)', color: 'rgba(255,255,255,0.85)',
             letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 600,
             marginBottom: '32px', textShadow: '0 2px 8px rgba(0,0,0,0.5)',
@@ -804,6 +804,10 @@ export default function Home() {
       {/* Responsive overrides */}
       <style>{`
         .intro-video-section { height: calc(85vh + 100px); min-height: 620px; max-height: 860px; }
+        /* Phones: doctors' names and degrees are too much text over the video */
+        @media (max-width: 768px) {
+          .intro-video-section .hero-doc { display: none; }
+        }
         @media (max-width: 900px) {
           .intro-video-section { height: calc(70vh + 100px); min-height: 540px; }
         }
