@@ -230,6 +230,9 @@ export default function Home() {
     if (!v) return
     const c = navigator.connection
     if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return
+    // Phones don't show the video section at all (see the CSS below), so
+    // don't download the video there.
+    if (window.matchMedia('(max-width: 768px)').matches) return
     const start = () => {
       v.src = '/dr-suresh-intro.mp4'
       v.play().catch(() => {})
@@ -341,7 +344,7 @@ export default function Home() {
       </section>
 
       {/* TOP HERO — blank, full-width image only */}
-      <section style={{ background: 'var(--ivory)', overflow: 'hidden', lineHeight: 0 }}>
+      <section className="top-banner-section" style={{ background: 'var(--ivory)', overflow: 'hidden', lineHeight: 0 }}>
         <img src="/clinic-banner.webp" alt="Usha Multi Speciality Dental Clinic — Premium Care for Healthy Smiles" width="1717" height="916" decoding="async" style={{ width: '100%', height: 'auto', display: 'block' }} />
       </section>
 
@@ -804,9 +807,12 @@ export default function Home() {
       {/* Responsive overrides */}
       <style>{`
         .intro-video-section { height: calc(85vh + 100px); min-height: 620px; max-height: 860px; }
-        /* Phones: doctors' names and degrees are too much text over the video */
+        /* Phones: no intro video section at all; the clinic banner comes
+           first, pushed below the fixed navbar (the video section used to
+           take that 100px). */
         @media (max-width: 768px) {
-          .intro-video-section .hero-doc { display: none; }
+          .intro-video-section { display: none; }
+          .top-banner-section { padding-top: 100px; }
         }
         @media (max-width: 900px) {
           .intro-video-section { height: calc(70vh + 100px); min-height: 540px; }
