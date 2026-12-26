@@ -1,6 +1,6 @@
 {
-  "name": "Usha Dental Admin",
-  "short_name": "Usha Admin",
+  "name": "Usha Dental",
+  "short_name": "Usha Dental",
   "description": "Usha Multi Speciality Dental Clinic — Admin Dashboard",
   "start_url": "/admin",
   "scope": "/",
