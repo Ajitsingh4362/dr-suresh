@@ -69,27 +69,62 @@ self.addEventListener('fetch', function(event) {
   )
 })
 
-self.addEventListener('push', function(event) {
-  const data = event.data ? event.data.json() : {}
-  const options = {
-    body: data.body || 'New appointment request',
-    icon: '/usha-dental-logo-sm.png',
-    badge: '/usha-dental-logo-sm.png',
-    vibrate: [200, 100, 200],
-    data: { url: data.url || '/admin/appointments' },
-    actions: [
-      { action: 'view', title: 'View Appointment' },
-      { action: 'dismiss', title: 'Dismiss' }
-    ]
-  }
-  event.waitUntil(self.registration.showNotification(data.title || 'Mind Motion Matrix', options))
+// ---- "New appointment" and day summary notifications ----
+// Sent by whatsapp-notifier/push.js to the devices where alerts were turned on
+// (admin panel -> Alerts); they also arrive while the panel is closed.
+const panels = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+  .filter((c) => new URL(c.url).pathname.startsWith('/admin'))
+
+// Asks an open panel to play the clinic's own tune. True if it is playing.
+function ring(client, data) {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = (e) => resolve(e.data === true)
+    setTimeout(() => resolve(false), 1200)
+    client.postMessage({ type: 'alert', data }, [port2])
+  })
+}
+
+self.addEventListener('push', (e) => {
+  let data = {}
+  try { data = e.data.json() } catch { /* shown as a general notice below */ }
+  e.waitUntil((async () => {
+    if (data.type === 'summary') {
+      return self.registration.showNotification('Today at the clinic', {
+        body: data.text, icon: '/icons/icon-192.png', badge: '/icons/alert-badge.png', tag: data.id, renotify: true,
+        timestamp: Date.parse(data.at), data: { url: '/admin/analytics?p=today' },
+      })
+    }
+    const open = await panels()
+    const rang = await Promise.all(open.map((c) => ring(c, data)))
+    // The phone's own sound is left out only when the tune is playing on the screen in use
+    const silent = open.some((c, i) => rang[i] && c.visibilityState === 'visible')
+
+    const test = data.type === 'test'
+    const day = data.date && new Date(`${data.date}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+    await self.registration.showNotification(test ? 'Test alert' : 'New appointment', {
+      body: test ? 'Appointment alerts are working on this device.'
+        : [data.name, data.service, [day, data.time].filter(Boolean).join(', ')].filter(Boolean).join('\n') || 'Open the admin panel to see it.',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/alert-badge.png',
+      tag: `alert-${data.id || 'new'}`,
+      timestamp: data.at ? Date.parse(data.at) : Date.now(),
+      requireInteraction: !test,
+      data: { url: test ? '/admin/alerts' : '/admin/appointments' },
+      ...(silent ? { silent: true } : { renotify: true, vibrate: [400, 150, 400, 150, 800] }),
+    })
+  })())
 })
 
-self.addEventListener('notificationclick', function(event) {
-  event.notification.close()
-  if (event.action === 'view' || !event.action) {
-    event.waitUntil(clients.openWindow(event.notification.data.url || '/admin/appointments'))
-  }
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = e.notification.data?.url || '/admin/appointments'
+  e.waitUntil((async () => {
+    const [open] = await panels()
+    if (!open) return self.clients.openWindow(url)
+    await open.focus().catch(() => {})
+    open.postMessage({ type: 'open', url })
+  })())
 })
 
 self.addEventListener('install', e => e.waitUntil(

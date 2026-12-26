@@ -68,6 +68,8 @@ const pino = require('pino')
 const cron = require('node-cron')
 const { createClient } = require('@supabase/supabase-js')
 const { useSupabaseAuthState } = require('./supabaseAuthState')
+const { createPush } = require('./push')
+const { createBackup } = require('./backup')
 
 const PORT = process.env.PORT || 3001
 // Footer on every automatic message — same as the admin panel's messages
@@ -112,7 +114,8 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://scihrslohphuakyczrkv.s
 // Settings -> API -> service_role key, and set it as SUPABASE_SERVICE_ROLE_KEY in Render's
 // environment variables. Falls back to the anon key (which will only see public tables) if
 // the service role key isn't set, so this still boots without it.
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNjaWhyc2xvaHBodWFreWN6cmt2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NTY1NjAsImV4cCI6MjEwMDAzMjU2MH0.v3sAY8Gm6N94h1MdzQabHevm7Fy8COEKLgUsX74LKBs'
+const PUBLIC_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNjaWhyc2xvaHBodWFreWN6cmt2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NTY1NjAsImV4cCI6MjEwMDAzMjU2MH0.v3sAY8Gm6N94h1MdzQabHevm7Fy8COEKLgUsX74LKBs'
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || PUBLIC_KEY
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
   console.warn('WARNING: SUPABASE_SERVICE_ROLE_KEY is not set. Using the public key: patient data may be hidden from this service, and the WhatsApp tables must stay unlocked. Set it in Render -> Environment.')
@@ -1542,6 +1545,31 @@ const notifyLimiter = rateLimit({
   legacyHeaders: false,
   message: { ok: false, error: 'Too many requests — please wait a minute and try again.' },
 })
+
+// Notifications for the admin panel (push.js) and nightly backups (backup.js).
+// Both keep private things in the database, so only with the service_role key.
+if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const hourIST = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+  const adminRoutes = {
+    requireAdminAuth,
+    limiter: rateLimit({
+      windowMs: 60 * 1000, max: 30, keyGenerator: (req) => req.headers['cf-connecting-ip'] || req.ip,
+      standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many requests. Please wait a minute.' },
+    }),
+  }
+  const outsider = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false } })
+  const push = createPush({ supabase, outsider, claimNotificationSlot, website: 'www.ushadental.com', todayIST, hourIST })
+  push.routes(app, adminRoutes)
+  push.start()
+  const backup = createBackup({ supabase, claimNotificationSlot, releaseNotificationSlot, todayIST, hourIST })
+  backup.routes(app, adminRoutes)
+  cron.schedule('5,20,35,50 * * * *', () => {
+    push.nightly().catch((err) => console.error('Day summary failed:', err.message))
+    backup.nightly().catch((err) => console.error('Backup failed:', err.message))
+  }, { timezone: IST })
+} else {
+  app.use(['/push', '/backup'], (req, res) => res.status(503).json({ ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY is not set on the WhatsApp server (Render -> Environment).' }))
+}
 
 const recentNotifies = new Map() // "number|message" -> time sent
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000

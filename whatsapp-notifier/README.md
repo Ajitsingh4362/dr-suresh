@@ -9,6 +9,27 @@
 >   missed is lost. Supabase wakes the service and triggers these passes:
 >   run `sql/whatsapp_scheduler.sql` once (instructions inside).
 > - Render environment variables needed: `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
+> - Security: run `sql/lock_whatsapp_tables.sql` once. Until then anyone can read
+>   the WhatsApp login and the message log, and appointment alerts stay off.
+
+## Appointment alerts and day summary (`push.js`)
+
+Admin panel -> **Alerts** -> Turn on, once on every phone or computer that
+should get them. A new booking then arrives as a notification, also with the
+panel closed; at 9 PM one notification sums up the day. On an iPhone the panel
+must first be added to the home screen. The signing keys (`push-vapid`) and the
+devices (`push-sub-...`) are rows in `whatsapp_auth`. Don't delete `push-vapid`:
+every device would have to turn alerts on again.
+
+## Nightly backup (`backup.js`)
+
+Every night after 2 AM all records are saved as `<date>.json.gz` in the private
+Storage bucket `clinic-backups`, which the service makes itself. Kept: the last
+30 days and one a month for a year. Admin panel -> **Backup** shows the last one
+and downloads the files. The uploaded files (X-rays, photos) are not inside.
+To bring records back, download the file of that day and run
+`node scripts/backup/restore-sql.mjs` (instructions at the top of that script).
+It only writes an SQL file, which you check and then run in the SQL Editor.
 
 
 Auto-sends a WhatsApp message when a task is assigned, rejected, completed —

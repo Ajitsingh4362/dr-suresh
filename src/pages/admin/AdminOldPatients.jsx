@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { hasCached, useCachedState } from '../../lib/pageCache'
+import { useShowMore } from '../../lib/useShowMore'
 
 const emptyForm = { name: '', address: '', age: '', phone: '' }
 
 export default function AdminOldPatients() {
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [patients, setPatients] = useCachedState('old-patients', [])
+  const [loading, setLoading] = useState(() => !hasCached('old-patients'))
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState(null)
@@ -15,7 +17,6 @@ export default function AdminOldPatients() {
   useEffect(() => { fetchPatients() }, [])
 
   async function fetchPatients() {
-    setLoading(true)
     const { data } = await supabase.from('old_patients').select('*').order('created_at', { ascending: false })
     setPatients(data || [])
     setLoading(false)
@@ -86,6 +87,8 @@ export default function AdminOldPatients() {
     return !q || p.name.toLowerCase().includes(q) || (p.phone || '').includes(search) || (p.address || '').toLowerCase().includes(q)
   })
 
+  const [visible, moreButton] = useShowMore(filtered, search)
+
   return (
     <div className="admin-panel">
       <div className="admin-panel-header">
@@ -107,7 +110,7 @@ export default function AdminOldPatients() {
         <p className="admin-empty">No old patients found.</p>
       ) : (
         <div style={{ background: 'var(--white)', border: '1px solid rgba(15,39,68,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
-          {filtered.map((p, i) => (
+          {visible.map((p, i) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '14px 20px', borderBottom: i < filtered.length - 1 ? '1px solid rgba(15,39,68,0.06)' : 'none', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: '180px' }}>
                 <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--navy-800)', margin: 0, fontFamily: 'var(--font-body)' }}>
@@ -123,6 +126,7 @@ export default function AdminOldPatients() {
               </div>
             </div>
           ))}
+          {moreButton}
         </div>
       )}
 

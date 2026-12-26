@@ -9,8 +9,9 @@ import { lazy } from 'react'
 // instead of a blank screen. The sessionStorage flag stops a reload loop.
 const RELOAD_FLAG = 'usha_chunk_reload'
 
+// Page.preload() downloads the page's code ahead of time (used by Admin).
 export default function lazyWithRetry(importer) {
-  return lazy(() =>
+  const Page = lazy(() =>
     importer()
       .then(mod => {
         try { sessionStorage.removeItem(RELOAD_FLAG) } catch (_) {}
@@ -28,4 +29,6 @@ export default function lazyWithRetry(importer) {
         throw err
       })
   )
+  Page.preload = () => { importer().catch(() => {}) }
+  return Page
 }

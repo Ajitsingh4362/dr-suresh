@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, notifierFetch } from '../../lib/supabase'
+import { fetchPatientIndex } from '../../lib/patientIndex'
+import { hasCached, useCachedState } from '../../lib/pageCache'
+import { useShowMore } from '../../lib/useShowMore'
 import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
+import { useIsMobile } from '../../mobile/useIsMobile'
 
 const TABS = ['all', 'pending', 'confirmed', 'cancelled']
 
@@ -19,10 +23,13 @@ function cleanPhone(phone) {
 
 
 export default function AdminAppointments() {
-  const [appts, setAppts] = useState([])
+  const isMobile = useIsMobile()
+  const [appts, setAppts] = useCachedState('appointments', [])
   const [tab, setTab] = useState('all')
-  const [loading, setLoading] = useState(true)
-  const [patients, setPatients] = useState([])
+  const [loading, setLoading] = useState(() => !hasCached('appointments'))
+  const [patients, setPatients] = useCachedState('appointments-patients', [])
+  // Notes can be edited only once the list is up to date, never on last visit's copy
+  const [fresh, setFresh] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -44,13 +51,14 @@ export default function AdminAppointments() {
   }, [])
 
   async function fetchAppts() {
-    const [{ data }, { data: pts }] = await Promise.all([
+    const [{ data }, pts] = await Promise.all([
       supabase.from('appointments').select('*').order('created_at', { ascending: false }),
-      supabase.from('patients').select('id, name, phone, patient_code'),
+      fetchPatientIndex(),
     ])
     setAppts(data || [])
-    setPatients(pts || [])
+    setPatients(pts)
     setLoading(false)
+    setFresh(true)
   }
 
   async function updateStatus(appt, status) {
@@ -103,6 +111,7 @@ export default function AdminAppointments() {
   }
 
   const shown = tab === 'all' ? appts : appts.filter(a => a.status === tab)
+  const [visible, moreButton] = useShowMore(shown, tab)
   const counts = { all: appts.length, pending: appts.filter(a => a.status === 'pending').length, confirmed: appts.filter(a => a.status === 'confirmed').length, cancelled: appts.filter(a => a.status === 'cancelled').length }
   const fmt = d => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
@@ -124,7 +133,7 @@ export default function AdminAppointments() {
         <p className="admin-empty">No appointments here.</p>
       ) : (
         <div className="admin-appt-list">
-          {shown.map(a => {
+          {visible.map(a => {
             const matches = matchesFor(a)
             return (
             <div key={a.id} className="admin-appt-card">
@@ -150,10 +159,12 @@ export default function AdminAppointments() {
                 <p className="admin-appt-line admin-appt-created">Requested {new Date(a.created_at).toLocaleString('en-IN')}</p>
 
                 <textarea
+                  key={fresh ? 'fresh' : 'cached'}
+                  readOnly={!fresh}
                   className="admin-appt-notes"
                   placeholder="Internal notes for this patient..."
                   defaultValue={a.admin_notes || ''}
-                  onBlur={e => updateNotes(a.id, e.target.value)}
+                  onBlur={e => fresh && updateNotes(a.id, e.target.value)}
                 />
               </div>
               <div className="admin-appt-actions">
@@ -172,6 +183,7 @@ export default function AdminAppointments() {
                     Mark Pending
                   </button>
                 )}
+                {isMobile && <a className="admin-btn-outline admin-btn-sm" href={`tel:${a.phone}`}>Call</a>}
                 <a className="admin-btn-outline admin-btn-sm" href={`https://wa.me/${cleanPhone(a.phone)}`} target="_blank" rel="noreferrer">
                   WhatsApp
                 </a>
@@ -202,6 +214,7 @@ export default function AdminAppointments() {
             </div>
             )
           })}
+          {moreButton}
         </div>
       )}
     </div>

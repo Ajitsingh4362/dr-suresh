@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { hasCached, useCachedState } from '../../lib/pageCache'
+import { useShowMore } from '../../lib/useShowMore'
+import { useIsMobile } from '../../mobile/useIsMobile'
+import MobilePatients from '../../mobile/MobilePatients'
 
 const TAGS = ['Root Canal', 'Orthodontics', 'Implant', 'Cosmetic', 'Pediatric', 'VIP', 'Follow-up Due']
 const AVATAR_COLORS = ['#b9914f', '#1e6f6a', '#4a3d8f', '#8f3d3d', '#3d6b8f', '#6b8f3d', '#8f6b3d']
@@ -10,14 +14,14 @@ function initials(name) {
 }
 
 export default function AdminPatients() {
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [patients, setPatients] = useCachedState('patients', [])
+  const [loading, setLoading] = useState(() => !hasCached('patients'))
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterTag, setFilterTag] = useState('')
   const [showAdd, setShowAdd] = useState(false)
-  const [stats, setStats] = useState({ total: 0, active: 0, new_this_month: 0 })
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
 
   useEffect(() => { fetchPatients() }, [])
 
@@ -25,10 +29,14 @@ export default function AdminPatients() {
     const { data } = await supabase.from('patients').select('*').order('created_at', { ascending: false })
     const list = data || []
     setPatients(list)
-    const now = new Date()
-    const thisMonth = list.filter(p => new Date(p.created_at).getMonth() === now.getMonth())
-    setStats({ total: list.length, active: list.filter(p => p.status === 'active').length, new_this_month: thisMonth.length })
     setLoading(false)
+  }
+
+  const month = new Date().getMonth()
+  const stats = {
+    total: patients.length,
+    active: patients.filter(p => p.status === 'active').length,
+    new_this_month: patients.filter(p => new Date(p.created_at).getMonth() === month).length,
   }
 
   const filtered = patients.filter(p => {
@@ -39,14 +47,15 @@ export default function AdminPatients() {
     return matchSearch && matchStatus && matchTag
   })
 
+  const [visible, moreButton] = useShowMore(filtered, `${search}|${filterStatus}|${filterTag}`)
+
   async function deletePatient(id) {
     if (!confirm('Delete this patient? All their data will be permanently removed.')) return
     await supabase.from('patients').delete().eq('id', id)
     fetchPatients()
   }
 
-  function exportCSV() {
-    const rows = filtered.length ? filtered : patients
+  function exportCSV(rows) {
     if (!rows.length) { alert('No patients to export'); return }
     const headers = ['Patient ID', 'Name', 'Phone', 'Email', 'Age', 'Gender', 'Status', 'Tags', 'Since']
     const csvRows = rows.map(p => [
@@ -64,6 +73,8 @@ export default function AdminPatients() {
     a.click()
     URL.revokeObjectURL(url)
   }
+
+  if (isMobile) return <MobilePatients patients={patients} loading={loading} onExport={exportCSV} />
 
   return (
     <div className="admin-panel">
@@ -85,7 +96,7 @@ export default function AdminPatients() {
       <div className="admin-panel-header">
         <h1>Patient Profiles</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="admin-btn-outline" onClick={exportCSV}>⬇️ Export CSV</button>
+          <button className="admin-btn-outline" onClick={() => exportCSV(filtered.length ? filtered : patients)}>⬇️ Export CSV</button>
           <button className="admin-btn-primary" onClick={() => navigate('/admin/patients/new')}>+ Add Patient</button>
         </div>
       </div>
@@ -114,7 +125,7 @@ export default function AdminPatients() {
         <p className="admin-empty">No patients found.</p>
       ) : (
         <div style={{ background: 'var(--white)', border: '1px solid rgba(15,39,68,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
-          {filtered.map((p, i) => (
+          {visible.map((p, i) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '14px 20px', borderBottom: i < filtered.length - 1 ? '1px solid rgba(15,39,68,0.06)' : 'none', flexWrap: 'wrap' }}>
               {/* Avatar */}
               <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: p.avatar_color || '#b9914f', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '15px', flexShrink: 0, fontFamily: 'var(--font-display)' }}>
@@ -158,6 +169,7 @@ export default function AdminPatients() {
               </div>
             </div>
           ))}
+          {moreButton}
         </div>
       )}
     </div>

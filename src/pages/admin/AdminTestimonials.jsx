@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { hasCached, useCachedState } from '../../lib/pageCache'
 
 const PROGRAMS = [
   'Root Canal Treatment',
@@ -31,8 +32,8 @@ function StarRating({ value, onChange }) {
 const EMPTY = { name: '', location: '', program: '', rating: 5, review: '', avatar_color: '#b9914f', photo_url: '', visible: true, featured: false }
 
 export default function AdminTestimonials() {
-  const [list, setList] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [list, setList] = useCachedState('testimonials', [])
+  const [loading, setLoading] = useState(() => !hasCached('testimonials'))
   const [editing, setEditing] = useState(null) // null | 'new' | {id}
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)

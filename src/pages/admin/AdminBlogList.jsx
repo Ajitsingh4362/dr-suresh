@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { hasCached, useCachedState } from '../../lib/pageCache'
 
 export default function AdminBlogList() {
-  const [posts, setPosts] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [posts, setPosts] = useCachedState('posts', [])
+  const [loading, setLoading] = useState(() => !hasCached('posts'))
 
   useEffect(() => { fetchPosts() }, [])
 

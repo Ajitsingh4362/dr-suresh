@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { stopAlertsOf } from '../../lib/alerts'
 
 function parseDevice(ua) {
   let browser = 'Unknown Browser'
@@ -94,6 +95,8 @@ export default function AdminDevices() {
   async function revoke(id) {
     if (!confirm('Logout this device?')) return
     await supabase.from('admin_sessions').update({ revoked: true }).eq('id', id)
+    // It may be closed or lost: don't show it any more patients' names
+    stopAlertsOf(id).catch(err => console.warn('Alerts of that device not stopped:', err))
     fetchSessions()
   }
 

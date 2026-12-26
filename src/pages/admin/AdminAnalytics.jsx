@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { isoDate } from '../../lib/dates'
+import { hasCached, useCachedState } from '../../lib/pageCache'
+import { useDueReminder } from '../../lib/dueReminder'
+import { useIsMobile } from '../../mobile/useIsMobile'
+import MobileAnalytics from '../../mobile/MobileAnalytics'
 
 // ─── Shared visual atoms ──────────────────────────────────────────
 
@@ -70,7 +75,8 @@ function StatCard({ icon, label, value, sub, color = 'var(--navy-800)', tint = '
 }
 
 // Revenue drill-down modal — patients behind a Billed/Collected/Outstanding/All-Time figure
-function RevenueDrilldownModal({ title, sub, data, money, search, setSearch, onClose }) {
+function RevenueDrilldownModal({ title, sub, data, money, search, setSearch, onClose, owes }) {
+  const { remind, sending, sentText } = useDueReminder()
   const filtered = data.filter(d => d.name.toLowerCase().includes(search.toLowerCase()))
   const total = data.reduce((s, d) => s + d.amount, 0)
 
@@ -107,9 +113,13 @@ function RevenueDrilldownModal({ title, sub, data, money, search, setSearch, onC
               </div>
               <div style={{ flex: 1, minWidth: '110px' }}>
                 <p style={{ fontWeight: 600, fontSize: '13px', color: 'var(--navy-800)', margin: '0 0 2px', fontFamily: 'var(--font-body)' }}>{d.name}</p>
-                <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-body)' }}>{d.count} invoice{d.count !== 1 ? 's' : ''}{d.phone ? ` · ${d.phone}` : ''}</p>
+                <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-body)' }}>{d.count} invoice{d.count !== 1 ? 's' : ''}{d.phone ? ` · ${d.phone}` : ''}{owes && sentText(d.patient_id) ? ` · ${sentText(d.patient_id)}` : ''}</p>
               </div>
               <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--navy-800)', fontFamily: 'var(--font-body)', whiteSpace: 'nowrap' }}>{money(d.amount)}</span>
+              {owes && d.phone && (
+                <button className="admin-btn-outline admin-btn-sm" style={{ whiteSpace: 'nowrap' }} disabled={sending === d.patient_id}
+                  onClick={() => remind({ id: d.patient_id, name: d.name, phone: d.phone, due: owes(d.patient_id) })}>{sending === d.patient_id ? 'Sending...' : 'Remind'}</button>
+              )}
               <Link to={`/admin/patients/${d.patient_id}`} className="admin-btn-outline admin-btn-sm" style={{ whiteSpace: 'nowrap' }}>View Profile</Link>
             </div>
           ))}
@@ -257,32 +267,38 @@ function RingChart({ segments, size = 148, strokeWidth = 18 }) {
 
 export default function AdminAnalytics() {
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [appts, setAppts] = useState([])
-  const [patients, setPatients] = useState([])
-  const [invoices, setInvoices] = useState([])
+  const isMobile = useIsMobile()
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [loading, setLoading] = useState(() => !hasCached('analytics-appts'))
+  const [appts, setAppts] = useCachedState('analytics-appts', [])
+  const [patients, setPatients] = useCachedState('analytics-patients', [])
+  const [invoices, setInvoices] = useCachedState('analytics-invoices', [])
   const [range, setRange] = useState('30') // days
   const [revFilter, setRevFilter] = useState('month') // today | week | month | custom
-  const [revDate, setRevDate] = useState(new Date().toISOString().split('T')[0])
+  const [revDate, setRevDate] = useState(() => isoDate())
   const [revModal, setRevModal] = useState(null) // 'billed' | 'collected' | 'outstanding' | 'alltime' | null
   const [revModalSearch, setRevModalSearch] = useState('')
 
   useEffect(() => {
     async function fetchAll() {
-      const [{ data: a }, { data: p }, { data: inv }] = await Promise.all([
-        supabase.from('appointments').select('*').order('created_at', { ascending: true }),
-        supabase.from('patients').select('*').order('created_at', { ascending: true }),
-        supabase.from('patient_invoices').select('*').order('date', { ascending: true }),
+      const [a, p, inv] = await Promise.all([
+        supabase.from('appointments').select('id, name, phone, service, status, created_at').order('created_at', { ascending: true }),
+        supabase.from('patients').select('id, name, phone, created_at').order('created_at', { ascending: true }),
+        supabase.from('patient_invoices').select('patient_id, date, total_amount, paid_amount').order('date', { ascending: true }),
       ])
-      setAppts(a || [])
-      setPatients(p || [])
-      setInvoices(inv || [])
+      // Keep what is already on the screen if something could not be loaded
+      if (a.data) setAppts(a.data)
+      if (p.data) setPatients(p.data)
+      if (inv.data) setInvoices(inv.data)
+      setFailed(!(a.data && p.data && inv.data))
       setLoading(false)
     }
     fetchAll()
-  }, [])
+  }, [attempt])
 
   if (loading) return <div className="admin-panel"><p className="admin-empty">Loading analytics...</p></div>
+  if (isMobile) return <MobileAnalytics appts={appts} patients={patients} invoices={invoices} failed={failed} onRetry={() => setAttempt(n => n + 1)} />
 
   const now = new Date()
   const daysAgo = (n) => new Date(now - n * 86400000)
@@ -336,7 +352,7 @@ export default function AdminAnalytics() {
   const fmtDate = d => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   // ─── Revenue ─────────────────────────────────────
-  const todayStr = now.toISOString().split('T')[0]
+  const todayStr = isoDate(now)
 
   function startOfWeek(d) {
     const dt = new Date(d)
@@ -380,7 +396,7 @@ export default function AdminAnalytics() {
   // Last 7 days revenue trend (amount collected, by invoice date)
   const revenueTrend = Array.from({ length: 7 }, (_, i) => {
     const date = daysAgo(6 - i)
-    const dateStr = date.toISOString().split('T')[0]
+    const dateStr = isoDate(date)
     const value = invoices
       .filter(inv => inv.date === dateStr)
       .reduce((s, inv) => s + Number(inv.paid_amount || 0), 0)
@@ -548,6 +564,7 @@ export default function AdminAnalytics() {
           search={revModalSearch}
           setSearch={setRevModalSearch}
           onClose={() => setRevModal(null)}
+          owes={revModal === 'outstanding' ? id => invoices.filter(i => i.patient_id === id).reduce((s, i) => s + Math.max(Number(i.total_amount || 0) - Number(i.paid_amount || 0), 0), 0) : null}
         />
       )}
 

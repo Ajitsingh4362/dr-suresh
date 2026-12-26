@@ -184,6 +184,20 @@ export function invoiceMsg({ name, invoice_number, date, items, discount_amount,
   return lines.join('\n') + SIGNATURE + FOOTER_HI
 }
 
+// ─── Payment reminder, sent by hand from a list of dues (dueReminder.js) ───
+export function dueReminderMsg({ name, due }) {
+  const text = [
+    `नमस्ते ${name} जी,`,
+    '',
+    `आशा है कि आप स्वस्थ होंगे। यह ${CLINIC_HI} की ओर से एक विनम्र अनुस्मारक है कि आपके बिल की *${money(due)}* राशि बकाया है।`,
+    '',
+    'कृपया अपनी सुविधानुसार अगली विज़िट पर या पेशेंट डैशबोर्ड (www.ushadental.com/patient-login) से UPI द्वारा जमा कर दें। अपना पूरा बिल भी आप वहीं देख सकते हैं।',
+    '',
+    'यदि आप भुगतान कर चुके हैं, तो कृपया इस संदेश को अनदेखा करें। धन्यवाद। 🙏',
+  ].join('\n')
+  return text + SIGNATURE + FOOTER_HI
+}
+
 // ─── Follow-up reminder sent by hand from the dashboard list ───
 export function followUpManualMsg({ name, followUpDate, todayStr }) {
   const daysAway = Math.round((new Date(followUpDate) - new Date(todayStr)) / 86400000)

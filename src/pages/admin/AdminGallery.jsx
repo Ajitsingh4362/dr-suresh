@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { hasCached, useCachedState } from '../../lib/pageCache'
 
 export default function AdminGallery() {
-  const [items, setItems] = useState([])
-  const [cats, setCats] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [items, setItems] = useCachedState('gallery', [])
+  const [cats, setCats] = useCachedState('gallery-cats', [])
+  const [loading, setLoading] = useState(() => !hasCached('gallery'))
   const [uploading, setUploading] = useState(false)
   const [newCat, setNewCat] = useState('')
 

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { useIsMobile } from '../../mobile/useIsMobile'
+import { PROFILE_VIEWS } from '../../mobile/MobileChrome'
+import { MobileNewPatient, MobilePatientSummary } from '../../mobile/MobilePatientProfile'
 import { supabase, notifierFetch } from '../../lib/supabase'
+import { sendWhatsApp as sendWA } from '../../lib/whatsapp'
+import { isoDate } from '../../lib/dates'
 import { generatePatientPDF, generatePatientPDFBlob } from '../../lib/generatePatientPDF'
 import { generateInvoicePDF } from '../../lib/generateInvoicePDF'
 import { portalPassword } from '../../lib/patientPortal'
@@ -200,12 +205,28 @@ function Field({ label, value, onChange, type = 'text', multiline, options, plac
   )
 }
 
+// Going from one patient to another (or to Add Patient) starts a clean page.
+// Only right after saving a new patient does the page stay, as it is still
+// writing the medical history and the fee.
 export default function AdminPatientProfile() {
+  const { id } = useParams()
+  const { state } = useLocation()
+  const [page, setPage] = useState({ id, n: 0 })
+  if (page.id !== id) setPage({ id, n: page.id === 'new' && state?.justSaved ? page.n : page.n + 1 })
+  return <PatientProfile key={page.n} />
+}
+
+function PatientProfile() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const isNew = id === 'new'
-  const [activeTab, setActiveTab] = useState('Overview')
+  const isMobile = useIsMobile()
+  const [desktopTab, setDesktopTab] = useState('Overview')
+  // On a phone the open part is in the address (?view=), so "back" closes it
+  const view = isMobile && !isNew ? new URLSearchParams(location.search).get('view') : null
+  const activeTab = isMobile ? (PROFILE_VIEWS[view] ? view : null) : desktopTab
+  const openView = v => navigate(`/admin/patients/${id}?view=${encodeURIComponent(v)}`)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(!isNew)
@@ -219,6 +240,7 @@ export default function AdminPatientProfile() {
       await generatePatientPDF({ patient, medical, consultations })
     } catch(e) {
       console.error(e)
+      alert('Could not create the report PDF. Check your internet and try again.')
     }
     setPdfLoading(false)
   }
@@ -239,6 +261,7 @@ export default function AdminPatientProfile() {
       }, 800)
     } catch(e) {
       console.error(e)
+      alert('Could not create the report PDF. Check your internet and try again.')
     }
     setPdfLoading(false)
   }
@@ -250,6 +273,7 @@ export default function AdminPatientProfile() {
       await generatePatientPDF({ patient, medical, consultations, autoPrint: true })
     } catch(e) {
       console.error(e)
+      alert('Could not create the report PDF. Check your internet and try again.')
     }
     setPdfLoading(false)
   }
@@ -276,7 +300,7 @@ export default function AdminPatientProfile() {
   // Consultations
   const [consultations, setConsultations] = useState([])
   const [showConsultForm, setShowConsultForm] = useState(false)
-  const [newConsult, setNewConsult] = useState({ date: new Date().toISOString().split('T')[0], chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true })
+  const [newConsult, setNewConsult] = useState({ date: isoDate(), chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true })
   function updateNewConsultMed(idx, med) {
     setNewConsult(c => ({ ...c, medicines: c.medicines.map((m, i) => i === idx ? med : m) }))
   }
@@ -304,7 +328,7 @@ export default function AdminPatientProfile() {
   const [showInvoiceForm, setShowInvoiceForm] = useState(false)
   const [invoicePdfLoading, setInvoicePdfLoading] = useState(null)
   const blankInvoice = () => ({
-    date: new Date().toISOString().split('T')[0],
+    date: isoDate(),
     items: [{ description: '', amount: '' }],
     discount_amount: '',
     discount_reason: '',
@@ -450,15 +474,16 @@ export default function AdminPatientProfile() {
     if (!isNew) fetchAll()
   }, [id])
 
-  async function fetchAll() {
+  // patientId: needed right after a new patient is saved, when `id` is still 'new'
+  async function fetchAll(patientId = id) {
     const [{ data: p }, { data: m }, { data: c }, { data: n }, { data: d }, { data: a }, { data: inv }] = await Promise.all([
-      supabase.from('patients').select('*').eq('id', id).single(),
-      supabase.from('patient_medical_history').select('*').eq('patient_id', id).single(),
-      supabase.from('patient_consultations').select('*').eq('patient_id', id).order('date', { ascending: false }),
-      supabase.from('patient_notes').select('*').eq('patient_id', id).order('created_at', { ascending: false }),
-      supabase.from('patient_documents').select('*').eq('patient_id', id).order('created_at', { ascending: false }),
-      supabase.from('appointments').select('*').eq('patient_id', id).order('created_at', { ascending: false }),
-      supabase.from('patient_invoices').select('*').eq('patient_id', id).order('date', { ascending: false }),
+      supabase.from('patients').select('*').eq('id', patientId).single(),
+      supabase.from('patient_medical_history').select('*').eq('patient_id', patientId).single(),
+      supabase.from('patient_consultations').select('*').eq('patient_id', patientId).order('date', { ascending: false }),
+      supabase.from('patient_notes').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }),
+      supabase.from('patient_documents').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }),
+      supabase.from('appointments').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }),
+      supabase.from('patient_invoices').select('*').eq('patient_id', patientId).order('date', { ascending: false }),
     ])
     if (p) setPatient({ ...patient, ...p })
     if (m) { setMedical({ ...medical, ...m }); setMedicalId(m.id) }
@@ -565,7 +590,7 @@ export default function AdminPatientProfile() {
       if (prefill.appointment_id) {
         await supabase.from('appointments').update({ patient_id: patientId }).eq('id', prefill.appointment_id)
       }
-      navigate(`/admin/patients/${patientId}`, { replace: true })
+      navigate(`/admin/patients/${patientId}`, { replace: true, state: { justSaved: true } })
 
       // Welcome message — sent after the fee step, so a fee receipt can go in it.
       if (patient.phone) {
@@ -597,7 +622,7 @@ export default function AdminPatientProfile() {
     const feeAmt = parseFloat(appointmentFee)
     if (feeAmt > 0) {
       const invoiceNumber = 'UMDC-INV-' + Date.now().toString().slice(-8)
-      const feeDate = new Date().toISOString().split('T')[0]
+      const feeDate = isoDate()
       const { data: feeInv, error: feeErr } = await supabase.from('patient_invoices').insert({
         patient_id: patientId,
         invoice_number: invoiceNumber,
@@ -629,7 +654,7 @@ export default function AdminPatientProfile() {
           })
         }
         setAppointmentFee('')
-        fetchAll()
+        fetchAll(patientId)
       }
     }
 
@@ -675,7 +700,7 @@ export default function AdminPatientProfile() {
       ...rest,
       prescription: builtPrescription || rest.prescription,
       patient_id: id,
-      date: newConsult.date || new Date().toISOString().split('T')[0],
+      date: newConsult.date || isoDate(),
       follow_up_date: newConsult.follow_up_date || null,
     }
     const { error } = await supabase.from('patient_consultations').insert(payload)
@@ -694,7 +719,7 @@ export default function AdminPatientProfile() {
       })
     }
 
-    setNewConsult({ date: new Date().toISOString().split('T')[0], chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true })
+    setNewConsult({ date: isoDate(), chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true })
     setShowConsultForm(false)
     fetchAll()
   }
@@ -733,7 +758,7 @@ export default function AdminPatientProfile() {
     const paid = Math.min(Math.max(parseFloat(newInvoice.paid_amount) || 0, 0), total)
     const status = paid <= 0 ? 'unpaid' : (paid >= total ? 'paid' : 'partial')
     const invoiceNumber = 'UMDC-INV-' + Date.now().toString().slice(-8)
-    const invoiceDate = newInvoice.date || new Date().toISOString().split('T')[0]
+    const invoiceDate = newInvoice.date || isoDate()
 
     const payload = {
       patient_id: id,
@@ -779,7 +804,7 @@ export default function AdminPatientProfile() {
   function openRecordPayment(inv) {
     const due = Math.max(Number(inv.total_amount) - Number(inv.paid_amount), 0)
     setPayingInvoice(inv)
-    setPaymentForm({ amount: due > 0 ? String(due) : '', paid_on: new Date().toISOString().split('T')[0], note: '' })
+    setPaymentForm({ amount: due > 0 ? String(due) : '', paid_on: isoDate(), note: '' })
   }
 
   async function savePayment() {
@@ -843,7 +868,7 @@ export default function AdminPatientProfile() {
     const file = e.target.files[0]
     if (!file) return
     setUploading(true)
-    const path = `${id}/${Date.now()}-${file.name}`
+    const path = `${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '-')}`
     const { error } = await supabase.storage.from('patient-documents').upload(path, file)
     if (!error) {
       // Store the storage path, not public URL
@@ -883,26 +908,27 @@ export default function AdminPatientProfile() {
 
   const fmtDate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
-  if (loading) return <div className="admin-panel"><p className="admin-empty">Loading...</p></div>
+  function copyLogin() {
+    navigator.clipboard.writeText(`Patient Login: www.ushadental.com/patient-login\nPatient ID: ${patient.patient_code}\nPassword: ${portalPassword(patient.phone)}`)
+    setMsg('Login details copied')
+  }
 
-  return (
-    <div className="admin-panel" style={{ maxWidth: '1000px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', flexWrap: 'wrap' }}>
-        <button className="admin-back-link" onClick={() => navigate('/admin/patients')}>← All Patients</button>
-        <div style={{ flex: 1 }} />
-        {msg && <span className="admin-save-msg">{msg}</span>}
-        <button className="admin-btn-outline admin-btn-sm" onClick={savePatient} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
-        {!isNew && (
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setShowPdfDropdown(p => !p)}
-              disabled={pdfLoading}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', border: '1px solid rgba(15,39,68,0.15)', borderRadius: '2px', background: 'var(--white)', fontSize: '11px', fontWeight: 600, fontFamily: 'var(--font-body)', cursor: 'pointer', color: 'var(--navy-800)', letterSpacing: '0.5px' }}>
-              {pdfLoading ? '⏳' : '📄'} {pdfLoading ? 'Generating...' : 'Report'} {!pdfLoading && '▾'}
-            </button>
+  async function sendLogin() {
+    if (!window.confirm(`Send Patient Dashboard login (ID + password) to ${patient.name} on WhatsApp?`)) return
+    const pw = portalPassword(patient.phone)
+    const text = portalLoginMsg({ name: patient.name, patientCode: patient.patient_code, password: pw })
+    const res = await sendWA({ number: cleanPhone(patient.phone), message: text, type: 'portal_login', name: patient.name })
+    setMsg(res.ok ? 'Login details sent on WhatsApp ✓' : 'Could not send on WhatsApp — check the WhatsApp tab')
+  }
 
-            {showPdfDropdown && (
+  async function deletePatient() {
+    if (!window.confirm('Delete this patient? All their data will be permanently removed.')) return
+    const { error } = await supabase.from('patients').delete().eq('id', id)
+    if (error) { alert('Could not delete: ' + error.message); return }
+    navigate('/admin/patients', { replace: true })
+  }
+
+  const pdfSheet = showPdfDropdown && (
               <>
                 <div style={{ position: 'fixed', inset: 0, zIndex: 98 }} onClick={() => setShowPdfDropdown(false)} />
                 <div style={{
@@ -970,7 +996,61 @@ export default function AdminPatientProfile() {
                   </div>
                 </div>
               </>
-            )}
+            )
+
+  if (loading) return <div className="admin-panel"><p className="admin-empty">Loading...</p></div>
+
+  if (isMobile && isNew) {
+    return (
+      <div className="admin-panel">
+        <MobileNewPatient
+          Field={Field} patient={patient} setP={setP} setDob={setDob} medical={medical} setM={setM}
+          fee={appointmentFee} setFee={setAppointmentFee} bloodGroups={BLOOD_GROUPS}
+          saving={saving} msg={msg} onSave={savePatient}
+        />
+      </div>
+    )
+  }
+
+  if (isMobile && !activeTab) {
+    const sum = key => invoices.reduce((t, i) => t + Number(i[key] || 0), 0)
+    return (
+      <div className="admin-panel">
+        <MobilePatientSummary
+          patient={patient} latest={consultations[0]} password={portalPassword(patient.phone)} fmtDate={fmtDate}
+          msg={saving ? 'Saving...' : msg} reportBusy={pdfLoading}
+          counts={{ visits: consultations.length, documents: docs.length, appointments: appointments.length, notes: notes.length }}
+          bills={{ total: sum('total_amount'), due: invoices.reduce((t, i) => t + Math.max(Number(i.total_amount || 0) - Number(i.paid_amount || 0), 0), 0) }}
+          onOpen={openView}
+          onWriteRx={() => { setShowConsultForm(true); openView('Consultations') }}
+          onNewBill={() => { setShowInvoiceForm(true); openView('Billing') }}
+          onReport={() => setShowPdfDropdown(true)}
+          onCopyLogin={copyLogin} onSendLogin={sendLogin} onDelete={deletePatient}
+        />
+        {pdfSheet}
+      </div>
+    )
+  }
+
+  return (
+    <div className="admin-panel" style={{ maxWidth: '1000px' }}>
+      {!isMobile && (<>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', flexWrap: 'wrap' }}>
+        <button className="admin-back-link" onClick={() => navigate('/admin/patients')}>← All Patients</button>
+        <div style={{ flex: 1 }} />
+        {msg && <span className="admin-save-msg">{msg}</span>}
+        <button className="admin-btn-outline admin-btn-sm" onClick={savePatient} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+        {!isNew && (
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowPdfDropdown(p => !p)}
+              disabled={pdfLoading}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', border: '1px solid rgba(15,39,68,0.15)', borderRadius: '2px', background: 'var(--white)', fontSize: '11px', fontWeight: 600, fontFamily: 'var(--font-body)', cursor: 'pointer', color: 'var(--navy-800)', letterSpacing: '0.5px' }}>
+              {pdfLoading ? '⏳' : '📄'} {pdfLoading ? 'Generating...' : 'Report'} {!pdfLoading && '▾'}
+            </button>
+
+            {pdfSheet}
           </div>
         )}
         {!isNew && (
@@ -1012,7 +1092,7 @@ export default function AdminPatientProfile() {
                 🔑 Password: {portalPassword(patient.phone) || '— (add a mobile number)'}
                 {portalPassword(patient.phone) && (
                   <span
-                    onClick={() => { navigator.clipboard.writeText(`Patient Login: www.ushadental.com/patient-login\nPatient ID: ${patient.patient_code}\nPassword: ${portalPassword(patient.phone)}`); setMsg('Login details copied') }}
+                    onClick={copyLogin}
                     style={{ cursor: 'pointer', fontSize: '10px', color: 'rgba(255,255,255,0.55)', textDecoration: 'underline', fontWeight: 500 }}
                   >
                     copy login details
@@ -1020,13 +1100,7 @@ export default function AdminPatientProfile() {
                 )}
                 {portalPassword(patient.phone) && (
                   <span
-                    onClick={async () => {
-                      if (!window.confirm(`Send Patient Dashboard login (ID + password) to ${patient.name} on WhatsApp?`)) return
-                      const pw = portalPassword(patient.phone)
-                      const text = portalLoginMsg({ name: patient.name, patientCode: patient.patient_code, password: pw })
-                      const ok = await sendWhatsApp(cleanPhone(patient.phone), text, 'portal_login', patient.name)
-                      setMsg(ok ? 'Login details sent on WhatsApp ✓' : 'Could not send on WhatsApp — check the WhatsApp tab')
-                    }}
+                    onClick={sendLogin}
                     style={{ cursor: 'pointer', fontSize: '10px', color: '#7fd99a', textDecoration: 'underline', fontWeight: 600 }}
                   >
                     send on WhatsApp
@@ -1060,15 +1134,30 @@ export default function AdminPatientProfile() {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: '2px', marginBottom: '24px', borderBottom: '1px solid rgba(15,39,68,0.1)', overflowX: 'auto' }}>
         {(isNew ? ['Overview', 'Medical History'] : TABS).map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)} style={{ background: 'none', border: 'none', padding: '10px 18px', fontSize: '12px', fontFamily: 'var(--font-body)', fontWeight: 600, letterSpacing: '0.5px', cursor: 'pointer', borderBottom: activeTab === tab ? '2px solid var(--gold)' : '2px solid transparent', color: activeTab === tab ? 'var(--navy-800)' : 'var(--text-muted)', whiteSpace: 'nowrap', transition: 'color 0.2s' }}>
+          <button key={tab} onClick={() => setDesktopTab(tab)} style={{ background: 'none', border: 'none', padding: '10px 18px', fontSize: '12px', fontFamily: 'var(--font-body)', fontWeight: 600, letterSpacing: '0.5px', cursor: 'pointer', borderBottom: activeTab === tab ? '2px solid var(--gold)' : '2px solid transparent', color: activeTab === tab ? 'var(--navy-800)' : 'var(--text-muted)', whiteSpace: 'nowrap', transition: 'color 0.2s' }}>
             {tab}
           </button>
         ))}
       </div>
 
+      </>)}
+
       {/* TAB: Overview */}
       {activeTab === 'Overview' && (
         <div>
+          {isMobile && (
+            <>
+              <Field label="Full Name *" value={patient.name} onChange={v => setP('name', v)} />
+              <Field label="Status" value={patient.status} onChange={v => setP('status', v || 'active')} options={['active', 'inactive', 'completed']} />
+              <p className="m-label">Tags</p>
+              <div className="m-choice m-choice-wrap">
+                {TAGS.map(tag => {
+                  const on = (patient.tags || []).includes(tag)
+                  return <button type="button" key={tag} className={on ? 'on' : ''} aria-pressed={on} onClick={() => toggleTag(tag)}>{tag}</button>
+                })}
+              </div>
+            </>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <Field label="Phone / WhatsApp *" value={patient.phone} onChange={v => setP('phone', v)} />
             <Field label="Email Address" value={patient.email} onChange={v => setP('email', v)} />
@@ -1126,6 +1215,12 @@ export default function AdminPatientProfile() {
             <Field label="Stress Level" value={medical.stress_level} onChange={v => setM('stress_level', v)} options={['Low', 'Moderate', 'High', 'Very High']} />
           </div>
           <Field label="Lifestyle Notes" value={medical.lifestyle_notes} onChange={v => setM('lifestyle_notes', v)} multiline />
+          {isMobile && (
+            <>
+              {msg && <p className="m-msg" role="status">{msg}</p>}
+              <button className="admin-btn-primary" onClick={savePatient} disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+            </>
+          )}
         </div>
       )}
 
@@ -1237,7 +1332,7 @@ export default function AdminPatientProfile() {
               </div>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button className="admin-btn-primary admin-btn-sm" onClick={addConsultation}>Save Consultation</button>
-                <button className="admin-btn-outline admin-btn-sm" onClick={() => { setShowConsultForm(false); setNewConsult({ date: new Date().toISOString().split('T')[0], chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true }) }}>Cancel</button>
+                <button className="admin-btn-outline admin-btn-sm" onClick={() => { setShowConsultForm(false); setNewConsult({ date: isoDate(), chief_complaint: '', observations: '', prescription: '', follow_up_date: '', follow_up_notes: '', consultation_type: 'in-person', medicines: [emptyMed()], sendWhatsApp: true }) }}>Cancel</button>
               </div>
             </div>
           )}
@@ -1359,7 +1454,7 @@ export default function AdminPatientProfile() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                   <div>
                     <p style={{ fontWeight: 600, fontSize: '13px', color: 'var(--navy-800)', margin: '0 0 2px', fontFamily: 'var(--font-body)' }}>{inv.invoice_number}</p>
-                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-body)' }}>{new Date(inv.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} \u00B7 {(inv.items || []).length} item{(inv.items || []).length !== 1 ? 's' : ''}</p>
+                    <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: 0, fontFamily: 'var(--font-body)' }}>{new Date(inv.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · {(inv.items || []).length} item{(inv.items || []).length !== 1 ? 's' : ''}</p>
                   </div>
                   <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.5px', padding: '4px 10px', borderRadius: '20px', background: statusBg, color: statusColor, textTransform: 'uppercase' }}>{inv.status}</span>
                 </div>

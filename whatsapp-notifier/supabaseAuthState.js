@@ -123,6 +123,9 @@ async function useSupabaseAuthState(supabase) {
   }
 
   const creds = (await readData('creds')) || initAuthCreds()
+  // readData() also returns null when the database can't be read. Starting with
+  // empty creds then would overwrite the linked session, so stop and retry later.
+  if (!cache.has('creds')) throw new Error('Could not read the saved WhatsApp session from the database')
 
   return {
     state: {
@@ -190,8 +193,9 @@ async function useSupabaseAuthState(supabase) {
       closed = true
       cache.clear()
       await Promise.race([writeChain, new Promise((r) => setTimeout(r, DB_TIMEOUT_MS + 2000))])
-      // Keep the saved WhatsApp Web version; delete only the session.
-      const { error } = await limited(supabase.from('whatsapp_auth').delete().neq('key', 'wa-web-version'))
+      // Keep the saved WhatsApp Web version, the appointment alerts
+      // (push.js) and the backup status (backup.js); delete only the session.
+      const { error } = await limited(supabase.from('whatsapp_auth').delete().neq('key', 'wa-web-version').not('key', 'like', 'push-%').not('key', 'like', 'backup-%'))
       if (error) throw new Error(`Could not clear the saved WhatsApp session: ${error.message}`)
     },
   }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { notifierFetch } from '../../lib/supabase'
+import { NOTIFIER_URL, notifierFetch } from '../../lib/supabase'
 
 // The Baileys notifier must be running and reachable at this address —
 // either on this same computer (localhost) or on a small always-on
@@ -7,7 +7,7 @@ import { notifierFetch } from '../../lib/supabase'
 // The Baileys notifier runs on Render (always-on, no local PC needed).
 // Free tier spins down after inactivity, so the very first request after
 // idle time can take 20-40 seconds to wake up — that's normal, not a bug.
-const NOTIFIER_URL = 'https://dr-suresh-whatsapp.onrender.com'
+// Its address is NOTIFIER_URL in src/lib/supabase.js.
 
 
 export default function AdminWhatsApp() {

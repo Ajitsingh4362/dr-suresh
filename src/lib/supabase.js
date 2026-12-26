@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
+import { netFetch } from './net'
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://scihrslohphuakyczrkv.supabase.co'
 export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNjaWhyc2xvaHBodWFreWN6cmt2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NTY1NjAsImV4cCI6MjEwMDAzMjU2MH0.v3sAY8Gm6N94h1MdzQabHevm7Fy8COEKLgUsX74LKBs'
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: netFetch } })
 
-export const NOTIFIER_URL = 'https://dr-suresh-whatsapp.onrender.com'
+export const NOTIFIER_URL = import.meta.env.VITE_NOTIFIER_URL || 'https://dr-suresh-whatsapp.onrender.com'
 
 // Headers for admin calls to the WhatsApp service. The service only acts for
 // a logged-in admin, so the admin's current Supabase login token goes with

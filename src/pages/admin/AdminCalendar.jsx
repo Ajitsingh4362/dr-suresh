@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, notifierFetch } from '../../lib/supabase'
+import { useIsMobile } from '../../mobile/useIsMobile'
+import MobileMonth from '../../mobile/MobileMonth'
+import { hasCached, useCachedState } from '../../lib/pageCache'
 import { appointmentConfirmationMsg } from '../../lib/whatsappMessages'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -98,11 +101,11 @@ function ApptModal({ appt, onClose, onStatusChange }) {
 }
 
 export default function AdminCalendar() {
-  const [appts, setAppts] = useState([])
+  const [appts, setAppts] = useCachedState('calendar', [])
   const [view, setView] = useState('month') // month | week
   const [current, setCurrent] = useState(new Date())
   const [selected, setSelected] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !hasCached('calendar'))
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -181,6 +184,7 @@ export default function AdminCalendar() {
   const unscheduled = appts.filter(a => !a.preferred_date && a.status === 'pending')
 
   const today = new Date()
+  const isMobile = useIsMobile()
 
   function prevPeriod() {
     const d = new Date(current)
@@ -213,7 +217,7 @@ export default function AdminCalendar() {
           <button onClick={nextPeriod} style={{ width: '32px', height: '32px', border: '1px solid rgba(15,39,68,0.12)', borderRadius: '2px', cursor: 'pointer', background: 'var(--white)', fontSize: '14px' }}>›</button>
         </div>
 
-        <div style={{ display: 'flex', gap: '4px' }}>
+        <div className="admin-cal-views" style={{ display: 'flex', gap: '4px' }}>
           {['month', 'week'].map(v => (
             <button key={v} onClick={() => setView(v)} style={{ padding: '7px 16px', fontSize: '11px', fontFamily: 'var(--font-body)', fontWeight: 600, border: '1px solid rgba(15,39,68,0.12)', borderRadius: '2px', cursor: 'pointer', background: view === v ? 'var(--navy-800)' : 'var(--white)', color: view === v ? 'var(--gold-pale)' : 'var(--text-muted)', textTransform: 'capitalize' }}>
               {v}
@@ -242,7 +246,10 @@ export default function AdminCalendar() {
       {loading ? <p className="admin-empty">Loading...</p> : (
         <>
           {/* ===== MONTH VIEW ===== */}
-          {view === 'month' && (
+          {view === 'month' && isMobile && (
+            <MobileMonth days={getMonthDays()} dayNames={DAYS} apptsFor={getApptsForDay} colors={STATUS_COLORS} onSelect={setSelected} />
+          )}
+          {view === 'month' && !isMobile && (
             <div className="admin-cal-scroll" style={{ background: 'var(--white)', border: '1px solid rgba(15,39,68,0.08)', borderRadius: '2px', overflow: 'auto' }}>
               <div className="admin-cal-month-inner" style={{ minWidth: '640px' }}>
                 {/* Day headers */}
